@@ -1,0 +1,96 @@
+.icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+}
+.icon-9 { width: 9px; height: 9px; }
+.icon-10 { width: 10px; height: 10px; }
+.icon-xs { width: 0.75rem; height: 0.75rem; }
+.icon-flip { transform: rotate(180deg); }
+.icon, .icon-flip { transition: transform 0.3s ease; }
+
+html { background: #020617; color-scheme: dark; }
+body { background: #020617; color: #f1f5f9; }
+.leaflet-container { background: #020617 !important; }
+#map { opacity: 0; transition: opacity 0.15s ease; }
+#map.is-ready { opacity: 1; }
+@view-transition { navigation: auto; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #090d16; }
+::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+.marker-pulse { position: relative; }
+.marker-pulse::after {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: markerPulseAnim 1.8s infinite ease-out;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes markerPulseAnim {
+  0% { transform: scale(0.4); opacity: 0.85; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+@keyframes dash {
+  to { stroke-dashoffset: -40; }
+}
+.animated-vector-path {
+  stroke-dasharray: 8, 8;
+  animation: dash 1.5s linear infinite;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+}
+.leaflet-popup-content { margin: 0.75rem; }
+
+.quote-fade { transition: opacity 0.4s ease; }
+
+#mobile-drawer.open { transform: translateY(0); }
+#drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .marker-pulse::after,
+  .animated-vector-path,
+  .quote-fade,
+  .event-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.event-card:focus-visible,
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.glass-panel {
+  background: rgba(15, 23, 42, 0.88);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.glass-panel-heavy {
+  background: rgba(15, 23, 42, 0.9);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.era-switcher a[aria-current="page"] {
+  background: rgb(217 119 6);
+  color: white;
+  box-shadow: 0 1px 8px rgba(217, 119, 6, 0.35);
+}

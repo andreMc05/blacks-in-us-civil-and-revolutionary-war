@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Interactive war-room map chronicling Black American soldiers, spies, sailors, and nurses during the Civil War (1861–1865).">
+  <title>Black Civil War Legacies — Interactive War Room Map</title>
+  <link rel="prefetch" href="rvolutionarywar.html">
+  <link rel="preload" href="app.css" as="style">
+  <link rel="preload" href="shared.css" as="style">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <script src="vendor/leaflet/leaflet.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans overflow-hidden">
+
+  <div class="flex h-[100dvh] w-screen overflow-hidden flex-col md:flex-row relative">
+
+    <!-- Sidebar / Mobile Bottom Drawer -->
+    <aside id="mobile-drawer" class="fixed bottom-0 left-0 right-0 z-[1002] h-[58vh] max-h-[520px] flex flex-col bg-slate-900 border-t border-slate-700 shadow-2xl transform translate-y-[calc(100%-3.25rem)] transition-transform duration-300 ease-out md:translate-y-0 md:relative md:h-full md:max-h-none md:w-[450px] md:border-t-0 md:border-r md:border-slate-800 md:shadow-2xl md:z-10">
+
+      <!-- Mobile drawer handle -->
+      <button type="button" id="drawer-handle" class="md:hidden flex items-center justify-center gap-2 w-full min-h-[52px] px-4 bg-slate-950/90 border-b border-slate-800 text-xs font-bold text-amber-400 uppercase tracking-wider" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#grip-lines"/></svg>
+        <span id="drawer-handle-label">Browse Milestones</span>
+        <svg class="icon icon-10 ml-auto transition-transform" id="drawer-chevron" aria-hidden="true"><use href="icons.svg#chevron-up"/></svg>
+      </button>
+
+      <header class="p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md shrink-0">
+        <nav class="era-switcher flex rounded-lg border border-slate-700 bg-slate-950/60 p-0.5 mb-3 text-[10px] font-bold uppercase tracking-wide" aria-label="Choose historical era">
+          <a href="index.html" aria-current="page" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md transition">
+            <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#shield-halved"/></svg> Civil War
+          </a>
+          <a href="rvolutionarywar.html" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#scroll"/></svg> Revolution
+          </a>
+        </nav>
+        <div class="flex items-center justify-between gap-2">
+          <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+            <span class="text-amber-500"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-halved"/></svg></span>
+            Black Civil War Legacies
+          </h1>
+          <span class="text-[10px] font-bold bg-amber-500/10 text-amber-400 px-2 py-1 rounded border border-amber-500/25 whitespace-nowrap">1861–1865</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+          Soldiers, spies, sailors, and nurses — explore dates, places, campaign routes, and archival narratives across the war.
+        </p>
+
+        <div class="mt-4 relative">
+          <label for="search-box" class="sr-only">Search events</label>
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 pointer-events-none">
+            <svg class="icon icon-xs" aria-hidden="true"><use href="icons.svg#magnifying-glass"/></svg>
+          </span>
+          <input type="search" id="search-box" placeholder="Search battles, names, or places..." autocomplete="off"
+            class="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition" />
+          <p id="results-count" class="mt-2 text-[10px] text-slate-500 font-medium" aria-live="polite"></p>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 mt-3 text-[11px] font-semibold" role="group" aria-label="Filter by category">
+          <button type="button" id="btn-all" aria-pressed="true" class="min-h-[44px] px-3 py-2 rounded-lg bg-blue-600 text-white transition">All</button>
+          <button type="button" id="btn-battles" aria-pressed="false" class="min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Battles</button>
+          <button type="button" id="btn-intelligence" aria-pressed="false" class="min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Black Dispatches</button>
+          <button type="button" id="btn-auxiliary" aria-pressed="false" class="min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Auxiliary</button>
+        </div>
+      </header>
+
+      <!-- Rotating Primary Source Quotes -->
+      <div id="quote-widget" class="px-5 py-3 bg-slate-950/50 border-b border-slate-800/80 shrink-0">
+        <div class="flex items-start gap-2.5">
+          <span class="text-amber-500/50 text-lg font-serif leading-none mt-0.5">“</span>
+          <div class="flex-1 min-w-0">
+            <p id="quote-text" class="quote-fade text-[11px] text-slate-300 italic leading-relaxed">Loading primary source testimonial…</p>
+            <p id="quote-author" class="quote-fade text-[9px] text-slate-500 mt-1.5 font-bold not-italic uppercase tracking-wider"></p>
+          </div>
+        </div>
+      </div>
+
+      <div id="events-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/30 min-h-0"></div>
+
+      <footer class="p-3 bg-slate-950/60 border-t border-slate-800 text-center text-[10px] text-slate-500 font-medium leading-relaxed shrink-0">
+        Data reconstructed via the
+        <a href="https://www.archives.gov/education/lessons/blacks-civil-war" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300 underline underline-offset-2">National Archives</a>.
+        Verified source links appear on each milestone card and in the archival record.
+      </footer>
+    </aside>
+
+    <!-- Drawer backdrop (mobile) -->
+    <div id="drawer-backdrop" class="md:hidden fixed inset-0 bg-black/50 z-[1001] opacity-0 pointer-events-none transition-opacity duration-300" aria-hidden="true"></div>
+
+    <!-- Map Canvas -->
+    <main class="flex-1 relative bg-slate-950 min-h-0 min-w-0">
+      <div id="map" class="w-full h-full"></div>
+
+      <!-- War-Room HUD -->
+      <div class="absolute top-4 left-4 z-[1000] hidden md:block max-w-sm">
+        <div class="glass-panel p-4 rounded-xl border border-slate-800 shadow-2xl">
+          <h3 class="text-xs font-extrabold text-white tracking-widest uppercase mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+            <svg class="icon text-amber-500" aria-hidden="true"><use href="icons.svg#chart-line"/></svg> Union War Room
+          </h3>
+          <div class="grid grid-cols-1 gap-3">
+            <div class="bg-slate-950/60 p-2.5 rounded border border-slate-800/50">
+              <span class="text-[10px] font-bold text-slate-400 block uppercase">USCT Volunteers</span>
+              <span class="text-lg font-extrabold text-amber-400">~180,000</span>
+            </div>
+            <div class="bg-slate-950/60 p-2.5 rounded border border-slate-800/50">
+              <span class="text-[10px] font-bold text-slate-400 block uppercase">Medals of Honor</span>
+              <span class="text-lg font-extrabold text-blue-400">16</span>
+            </div>
+            <div class="bg-slate-950/60 p-2.5 rounded border border-slate-800/50">
+              <span class="text-[10px] font-bold text-slate-400 block uppercase">Visible Milestones</span>
+              <span id="milestone-counter" class="text-lg font-extrabold text-white">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile HUD (compact) -->
+      <div class="absolute top-3 left-3 right-3 z-[1000] md:hidden">
+        <div class="glass-panel px-3 py-2 rounded-xl border border-slate-800 shadow-2xl flex items-center justify-between gap-2 text-center">
+          <div><span class="text-[8px] font-bold text-slate-400 block uppercase">USCT</span><span class="text-xs font-extrabold text-amber-400">~180k</span></div>
+          <div><span class="text-[8px] font-bold text-slate-400 block uppercase">MOH</span><span class="text-xs font-extrabold text-blue-400">16</span></div>
+          <div><span class="text-[8px] font-bold text-slate-400 block uppercase">Visible</span><span id="milestone-counter-mobile" class="text-xs font-extrabold text-white">0</span></div>
+        </div>
+      </div>
+
+      <!-- Map Legend -->
+      <div class="absolute bottom-28 md:bottom-32 left-3 z-[1000] glass-panel px-3 py-2 rounded-lg border border-slate-800 text-[10px] text-slate-300 shadow-lg hidden sm:block">
+        <div class="font-extrabold uppercase tracking-wider text-slate-500 mb-1.5 text-[9px]">Legend</div>
+        <div class="flex items-center gap-2 mb-1"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>Battles</div>
+        <div class="flex items-center gap-2 mb-1"><span class="h-2.5 w-2.5 rounded-full bg-purple-500"></span>Black Dispatches</div>
+        <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>Auxiliary</div>
+      </div>
+
+      <!-- Chronological Timeline Slider -->
+      <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-[1000] w-[90%] max-w-2xl bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-slate-800 shadow-2xl flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs font-bold text-white px-1">
+          <span class="flex items-center gap-1.5"><svg class="icon text-amber-500" aria-hidden="true"><use href="icons.svg#clock-rotate-left"/></svg> Chronological Filter</span>
+          <span id="timeline-year-label" class="text-sm font-extrabold text-amber-400">All Years (1861–1865)</span>
+        </div>
+        <input type="range" id="timeline-slider" min="1861" max="1865" value="1865" step="1"
+          class="w-full accent-amber-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer" />
+        <div class="flex justify-between text-[9px] text-slate-500 font-semibold px-1">
+          <span>1861</span><span>1862</span><span>1863</span><span>1864</span><span>1865</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Archival Slide-Over Panel -->
+  <div id="archival-panel" class="glass-panel-heavy fixed top-0 right-0 h-full w-full sm:w-[500px] border-l border-slate-800 z-[9999] shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <div class="p-5 md:p-6 border-b border-slate-800 flex justify-between items-start gap-3 bg-slate-950/80 shrink-0">
+      <div>
+        <span class="text-[9px] font-extrabold tracking-widest text-amber-500 uppercase flex items-center gap-1"><svg class="icon" aria-hidden="true"><use href="icons.svg#box-archive"/></svg> Archival Record</span>
+        <h2 id="panel-title" class="text-lg font-black text-white mt-1 leading-tight">Event Detail</h2>
+        <p id="panel-meta" class="text-[10px] text-slate-500 font-bold mt-1"></p>
+      </div>
+      <button type="button" id="panel-close" class="min-h-[44px] min-w-[44px] flex items-center justify-center text-slate-400 hover:text-white rounded-lg bg-slate-800 hover:bg-slate-700 transition" aria-label="Close archival panel">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#xmark"/></svg>
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-5 md:p-6 space-y-6 min-h-0">
+      <div>
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Summary</h4>
+        <p id="panel-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="bg-slate-950/50 p-4 rounded-xl border border-slate-800/80">
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">Key Historical Figures</h4>
+        <div id="panel-figures" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div>
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Deep-Dive Narrative</h4>
+        <p id="panel-narrative" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="bg-blue-950/30 border border-blue-900/40 rounded-xl p-4">
+        <h4 class="text-[10px] font-extrabold text-blue-400 uppercase tracking-widest mb-1">Strategic Significance</h4>
+        <p id="panel-highlights" class="text-xs text-slate-300 italic leading-relaxed"></p>
+      </div>
+      <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800/80">
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+          <svg class="icon text-amber-500/70" aria-hidden="true"><use href="icons.svg#link"/></svg> Verified Sources
+        </h4>
+        <div id="panel-sources" class="flex flex-col gap-1.5 text-[11px] font-semibold"></div>
+      </div>
+    </div>
+    <div class="p-4 bg-slate-950 border-t border-slate-800 flex flex-col sm:flex-row gap-2 shrink-0">
+      <button type="button" id="btn-show-path" class="hidden min-h-[44px] flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-lg transition flex items-center justify-center gap-2 shadow-lg shadow-amber-900/30">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#route"/></svg> Draw Strategic Route
+      </button>
+      <button type="button" id="panel-close-bottom" class="min-h-[44px] flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-lg transition border border-slate-700">
+        Close Record
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const events = [
+      {
+        id: "island_mound",
+        title: "Battle of Island Mound",
+        category: "battles",
+        date: "October 27–29, 1862",
+        year: 1862,
+        locationName: "Bates County, Missouri",
+        lat: 38.2584,
+        lng: -94.3512,
+        notable: "1st Kansas Colored Infantry, Capt. H. C. Seaman",
+        desc: "The first combat engagement of Black Union troops. Understaffed forces (former slaves and freemen) bravely defended 'Fort Africa' against 700 Confederate guerrillas, proving their battle capacity.",
+        highlights: "Fought hand-to-hand using bayonets and rifle butts in burning prairie grass; reported nationally as 'fighting like tigers'.",
+        fullStory: "The Battle of Island Mound in Bates County, Missouri, represents a monumental shift in Civil War history. It was the first time an organized Black regiment engaged in combat on behalf of the Union. Recruited by Senator Jim Lane without initial federal authorization, the 1st Kansas Colored Infantry consisted primarily of escaped slaves from Missouri and Arkansas. Ambushed by 700 mounted Confederate guerrillas, the raw recruits held their ground at a fortified homestead dubbed 'Fort Africa'. Surrounded by smoke from burning prairie grass, they engaged in brutal hand-to-hand combat. Their unexpected victory proved to a skeptical Northern public that Black soldiers possessed the courage and tactical capabilities needed for the front lines, paving the way for the Emancipation Proclamation's combat provisions.",
+        figures: ["Capt. H. C. Seaman", "Jarrett Smith", "Dica Walker Smith", "Senator Jim Lane"],
+        path: []
+      },
+      {
+        id: "smalls_escape",
+        title: "Seizure of the CSS Planter",
+        category: "intelligence",
+        date: "May 13, 1862",
+        year: 1862,
+        locationName: "Charleston Harbor, South Carolina",
+        lat: 32.7765,
+        lng: -79.9311,
+        notable: "Robert Smalls (Wheelman and future statesman)",
+        desc: "Enslaved pilot Robert Smalls commandeered the Confederate transport ship CSS Planter, navigating past five heavily armed harbor forts to deliver the vessel and crucial codebooks to the Union blockade.",
+        highlights: "Slipped past Fort Sumter wearing the captain's wide-brimmed straw hat and flashing the correct secret harbor whistle signals.",
+        fullStory: "Robert Smalls, a 22-year-old enslaved wheelman, executed one of the most daring escapes of the war. While the CSS Planter's white officers slept ashore, Smalls and his crew smuggled their families aboard. Smalls donned the captain's uniform and straw hat, mimicking his posture to deceive onlookers. He steered the heavily armed military transport past five Confederate forts—including Fort Sumter—flashing the correct hand signals and whistle codes. Once past the guns, he hoisted a white bedsheet and surrendered the ship to the Union blockade. The cargo included Confederate artillery pieces, ammunition, and a highly sensitive naval codebook. Smalls went on to serve as a Union naval pilot, participated in 17 battles, and was eventually elected to the U.S. House of Representatives.",
+        figures: ["Robert Smalls", "Hannah Smalls", "Rear Admiral Samuel F. Du Pont"],
+        path: [[32.7765, -79.9311], [32.7567, -79.9011], [32.7050, -79.8800], [32.6800, -79.8700]]
+      },
+      {
+        id: "combahee_raid",
+        title: "The Combahee River Raid",
+        category: "intelligence",
+        date: "June 2, 1863",
+        year: 1863,
+        locationName: "Beaufort / Colleton County, SC",
+        lat: 32.6322,
+        lng: -80.6811,
+        notable: "Harriet Tubman, 2nd South Carolina Volunteers",
+        desc: "A legendary amphibious expedition. Guided by Harriet Tubman's espionage network of Gullah boatmen, Union gunboats successfully bypassed underwater mines to destroy key plantations and liberate over 750 slaves.",
+        highlights: "The only Civil War military action planned and led by a female civilian; over 150 freedmen immediately enlisted in the USCT.",
+        fullStory: "Operating as a Union scout, spy, and nurse, Harriet Tubman spent weeks gathering intelligence from Gullah mariners who had been forced to install river torpedoes (sea mines) for the Confederates. Armed with this knowledge, Tubman and Colonel James Montgomery led 300 Black soldiers of the 2nd South Carolina Volunteers up the Combahee River on three gunboats. They navigated past obstacles, destroyed millions of dollars in secessionist plantations, and triggered a massive rush of enslaved laborers to the riverbanks. Over 750 people were freed in a single morning. This remains one of the largest single emancipations of the war, and Tubman was highly lauded in Northern antislavery newspapers.",
+        figures: ["Harriet Tubman", "Col. James Montgomery", "William Plowden"],
+        path: [[32.4316, -80.6700], [32.5500, -80.6300], [32.6322, -80.6811]]
+      },
+      {
+        id: "millikens_bend",
+        title: "Battle of Milliken's Bend",
+        category: "battles",
+        date: "June 7, 1863",
+        year: 1863,
+        locationName: "Madison Parish, Louisiana",
+        lat: 32.4410,
+        lng: -90.9110,
+        notable: "9th, 11th, and 13th Louisiana (African Descent)",
+        desc: "A ferocious defense of a Union supply depot during the Vicksburg Campaign. Poorly armed, newly liberated Black recruits engaged in the war's longest hand-to-hand bayonet duel to repel veteran Texas cavalry.",
+        highlights: "Sustained a shocking 43% casualty rate; the 9th Louisiana lost 68% of its strength—the highest regimental loss in a single action.",
+        fullStory: "During the siege of Vicksburg, Confederate Brigadier General Henry McCulloch launched a nighttime assault on the Union supply depot at Milliken's Bend. The garrison was composed of roughly 900 recently liberated, untrained Black recruits. Lacking marksmanship training and armed with inferior muskets, the soldiers of the African Brigade stood their ground along a cotton-bale breastwork atop a 15-foot levee. In a scathing hand-to-hand fight with bayonets and clubbed muskets, they held the line under intense pressure until Union gunboats arrived. Their stubborn defense earned widespread military respect and shattered myths regarding the combat resolve of Black soldiers.",
+        figures: ["Col. Hermann Lieb", "Brig. Gen. Elias S. Dennis", "Adm. David Dixon Porter"],
+        path: []
+      },
+      {
+        id: "grimballs_landing",
+        title: "Battle of Grimball's Landing",
+        category: "battles",
+        date: "July 16, 1863",
+        year: 1863,
+        locationName: "James Island, South Carolina",
+        lat: 32.7167,
+        lng: -79.9333,
+        notable: "54th Massachusetts Volunteer Infantry",
+        desc: "The first engagement of the famed 54th Massachusetts. Outnumbered nearly four to one, companies of the 54th held off a determined Confederate advance to secure the safe retreat of the 10th Connecticut.",
+        highlights: "Sgt. Robert John Simmons described the action as a 'fiery leaden trial' in a letter published posthumously.",
+        fullStory: "Intended to draw Confederate attention away from Fort Wagner on Morris Island, Union forces landed on James Island. On July 16, 3,000 Confederates attacked, aiming to encircle the exposed 10th Connecticut Infantry. The 54th Massachusetts, standing picket in the center, bore the brunt of the assault. Approximately 250 men of the 54th checked the advance of 900 Confederate soldiers, holding their ground and firing stubbornly to allow the Connecticut troops to withdraw safely. This action proved their tactical discipline just two days prior to their legendary, tragic assault on Fort Wagner.",
+        figures: ["Col. Robert Gould Shaw", "Sgt. Robert John Simmons", "Sgt. Peter Vogelsang"],
+        path: []
+      },
+      {
+        id: "honey_springs",
+        title: "Battle of Honey Springs",
+        category: "battles",
+        date: "July 17, 1863",
+        year: 1863,
+        locationName: "Rentiesville, Oklahoma",
+        lat: 35.5300,
+        lng: -95.4860,
+        notable: "1st Kansas Colored Infantry, Col. James M. Williams",
+        desc: "The largest battle in Indian Territory. Positioned at the center of the Union line, the 1st Kansas Colored stood firm against a massive charge, completely routing veteran Texas regiments and capturing their colors.",
+        highlights: "A highly diverse battle where white soldiers were a distinct minority on both sides; Gen. Blunt praised them as 'fighting like veterans'.",
+        fullStory: "Fought at an important crossroads along the Texas Road in McIntosh County, Oklahoma, the Battle of Honey Springs was a pivotal engagement to control the Indian Territory. The armies that met were the most racially diverse in American history, including Native American home guards, white cavalrymen, and the 1st Kansas Colored Infantry. Under heavy artillery fire, the 1st Kansas Colored held the center of the line. When a confusing command maneuver caused a nearby unit to shift, the Confederates mistook it for a retreat and charged. The Kansas troops stood their ground, delivering a devastating counter-fire that decimated and routed the 20th and 29th Texas Cavalry, securing a vital Union victory.",
+        figures: ["Col. James M. Williams", "Maj. Gen. James G. Blunt", "Gen. Douglas H. Cooper"],
+        path: []
+      },
+      {
+        id: "olustee",
+        title: "Battle of Olustee",
+        category: "battles",
+        date: "February 20, 1864",
+        year: 1864,
+        locationName: "Baker County, Florida",
+        lat: 30.2161,
+        lng: -82.3886,
+        notable: "54th Massachusetts, 8th and 35th USCT",
+        desc: "Florida's largest Civil War battle. Following a tactical collapse of the main Union line, the veteran 54th Massachusetts and the raw 35th USCT held their ground at sunset, acting as a vital rear guard.",
+        highlights: "Black soldiers comprised nearly 40% of the Union force; wounded Black troops left on the field were tragically executed by Confederates.",
+        fullStory: "General Truman Seymour's expedition to disrupt Confederate supply lines and recruit Black soldiers marched directly into a trap near Ocean Pond. After a command error threw a veteran white regiment into chaos and exposed the untrained 8th USCT to a murderous crossfire, the Union line broke. Seymour ordered the 54th Massachusetts and the 35th USCT (composed of former slaves from North Carolina) forward. Under heavy fire, they stabilized the line and held off repeated Confederate assaults until darkness fell, allowing the Union Army to withdraw safely to Jacksonville.",
+        figures: ["Col. Charles W. Fribley", "Lt. Col. William Reed", "Brig. Gen. Truman Seymour"],
+        path: []
+      },
+      {
+        id: "saltville",
+        title: "Battle of Saltville & Massacre",
+        category: "battles",
+        date: "October 2, 1864",
+        year: 1864,
+        locationName: "Smyth County, Virginia",
+        lat: 36.8814,
+        lng: -81.7617,
+        notable: "5th U.S. Colored Cavalry (USCC)",
+        desc: "Dismounted Black cavalrymen performed a heroic uphill charge on entrenched rifle pits to seize a steep ridge. Following a forced Union retreat, wounded Black soldiers left behind were brutally massacred.",
+        highlights: "One of only six Black cavalry units raised during the war; partisan leader Champ Ferguson was later executed for the war crime.",
+        fullStory: "Union General Stephen Burbridge led a raid to destroy the vital saltworks at Saltville, Virginia, which supplied 80% of the Confederacy's salt. His force included 400 troopers of the 5th U.S. Colored Cavalry, composed of formerly enslaved men from Camp Nelson, Kentucky. Despite facing intense racism from their white Union comrades during the march, the Black troopers executed a brilliant charge up the steep slopes of Clinch Mountain, carrying the Confederate earthworks. After Burbridge ordered a hasty retreat, wounded Black soldiers left on the field and in nearby hospitals were systematically murdered by Confederate guerrillas.",
+        figures: ["Col. James S. Brisbin", "Col. Robert Wade", "Champ Ferguson"],
+        path: []
+      },
+      {
+        id: "honey_hill",
+        title: "Battle of Honey Hill",
+        category: "battles",
+        date: "November 30, 1864",
+        year: 1864,
+        locationName: "Jasper County, South Carolina",
+        lat: 32.4839,
+        lng: -80.9250,
+        notable: "55th Massachusetts, Cpl. Andrew Jackson Smith (Medal of Honor)",
+        desc: "A desperate Union attempt to cut the Charleston & Savannah Railroad. Charging up a narrow causeway into a swampy gorge under heavy fire, Corporal Smith rescued the regimental colors after the color bearer fell.",
+        highlights: "Cpl. Smith was awarded the Medal of Honor; the 55th Massachusetts suffered heavily in three separate failed charges.",
+        fullStory: "To aid Sherman's March to the Sea, a Union force attempted to sever Confederate rail lines at Honey Hill. Confronted by a heavily fortified Confederate position atop a 25-foot ridge, the Union advance devolved into chaos. The 55th Massachusetts, a sister regiment to the 54th, was ordered to charge across a narrow causeway bordered by dense swamps. As the color sergeant was killed, Corporal Andrew Jackson Smith seized the falling colors and carried them forward through a hail of canister and grape shot. Despite losing a third of their men, Smith kept the flag flying, preventing its capture.",
+        figures: ["Cpl. Andrew Jackson Smith", "Col. Alfred Hartwell", "Col. Charles Colcock"],
+        path: []
+      },
+      {
+        id: "richmond_occupation",
+        title: "Occupation of Richmond",
+        category: "auxiliary",
+        date: "April 3, 1865",
+        year: 1865,
+        locationName: "Richmond, Virginia",
+        lat: 37.5407,
+        lng: -77.4360,
+        notable: "29th Connecticut Infantry Regiment (Colored)",
+        desc: "Following the collapse of the Confederate lines at Petersburg, Companies C and G of the all-Black 29th Connecticut became the first Union infantry units to march into and occupy the fallen Confederate capital.",
+        highlights: "Entered the burning city at 7:00 AM; the soldiers later came face-to-face with President Lincoln on April 4.",
+        fullStory: "As Confederate forces evacuated Richmond, setting fire to warehouses and military storehouses, scouts of the 29th Connecticut discovered the abandoned trenches. Ordered to take the city, the regiment advanced rapidly, navigating explosives and debris. Companies C and G entered Richmond at 7:00 AM, ahead of the rest of the army. Led by Colonel William Wooster, the soldiers marched down Main Street to secure the Capitol, witnessing tears of joy from newly liberated citizens. The following day, they greeted President Abraham Lincoln during his historic walk through the captured city.",
+        figures: ["Col. William Wooster", "Alexander Newton", "I. J. Hill", "President Abraham Lincoln"],
+        path: []
+      },
+      {
+        id: "lucy_higgs",
+        title: "Lucy Higgs Nichols' Frontline Nursing",
+        category: "auxiliary",
+        date: "June 1862 – 1865",
+        year: 1862,
+        locationName: "Bolivar, Tennessee",
+        lat: 35.2562,
+        lng: -88.9878,
+        notable: "Lucy Higgs Nichols, 23rd Indiana Infantry",
+        desc: "Lucy Higgs Nichols escaped slavery in 1862, seeking refuge with the camped 23rd Indiana. She remained with the regiment for the duration of the war, serving as a frontline nurse through 28 active battles.",
+        highlights: "First woman officially awarded a military nurse's pension by a special act of Congress in 1898; inducted as the GAR's only honorary female member.",
+        fullStory: "Lucy Higgs Nichols escaped bondage in Tennessee, traveling with her daughter Mona to the Union lines at Bolivar. Under the protection of the 23rd Indiana, she worked as a nurse, cook, and laundress, traveling with the regiment through severe campaigns including the sieges of Vicksburg and Atlanta. Despite losing her daughter Mona to illness at Vicksburg, Nichols stayed loyal to the unit. After the war, she settled in Indiana. When her pension application was initially denied under standard rules, 55 surviving veterans of the regiment petitioned Congress on her behalf, securing her pension in 1898.",
+        figures: ["Lucy Higgs Nichols", "Mona Nichols", "President William McKinley"],
+        path: [[35.2562, -88.9878], [32.3526, -90.8778], [33.7490, -84.3880], [38.2856, -85.8241]]
+      },
+      {
+        id: "george_scott",
+        title: "George Scott / Fort Monroe Espionage",
+        category: "intelligence",
+        date: "May 1861",
+        year: 1861,
+        locationName: "Fort Monroe, Hampton, Virginia",
+        lat: 37.0037,
+        lng: -76.3082,
+        notable: "George Scott (Runaway slave and Union scout)",
+        desc: "George Scott escaped a Yorktown plantation to Fort Monroe, delivering critical information regarding Confederate fortifications that prompted one of the first preemptive actions of the war.",
+        highlights: "Accompanied Union officers on dangerous scouting trips behind enemy lines; survived a bullet that shot straight through his jacket.",
+        fullStory: "George Scott's escape to Fort Monroe coincided with General Benjamin Butler's landmark 'contraband of war' declaration. Scott informed Butler's officers that the Confederates had constructed two major fortifications between Yorktown and the fort. To verify his information, Scott guided Union officers on high-risk night patrols behind enemy lines. On one expedition, a Confederate sentry fired at them, sending a bullet through Scott's jacket. His scouting revealed a Confederate plan to launch a surprise attack on Newport News to cut off Fort Monroe. While the resulting Union counterattack failed due to poor field tactics, Scott's intelligence proved vital for the fort's defense.",
+        figures: ["George Scott", "Maj. Gen. Benjamin F. Butler"],
+        path: []
+      },
+      {
+        id: "ann_stokes",
+        title: "Ann Bradford Stokes / Navy Nursing",
+        category: "auxiliary",
+        date: "January 1863 – October 1864",
+        year: 1863,
+        locationName: "Mound City, Illinois",
+        lat: 37.0842,
+        lng: -89.1626,
+        notable: "Ann Bradford Stokes (First Black Navy Nurse)",
+        desc: "Escaping slavery to seek refuge with the Union Navy, Stokes was hired as a nurse aboard the USS Red Rover, the Navy's first dedicated hospital ship, serving on the Mississippi River.",
+        highlights: "The first Black woman to serve aboard a U.S. military vessel; the first woman of any race to draw a pension based on her own military nursing service.",
+        fullStory: "Ann Bradford Stokes was brought aboard the USS Red Rover as 'contraband' in January 1863. Though illiterate, she was officially hired as a nurse, working under the direction of the Sisters of the Holy Cross. She administered medicines, distributed supplies, and cared for hundreds of sick and wounded sailors as the hospital ship patrolled the Mississippi River. Stokes served until October 1864 and later applied for a military pension based on her own service, which was approved by the government in 1890, establishing an important legal precedent for female veterans.",
+        figures: ["Ann Bradford Stokes", "Gilbert Stokes"],
+        path: []
+      }
+    ];
+
+    const EVENT_SOURCES = {
+      island_mound: [
+        { label: "Battle of Island Mound (American Battlefield Trust)", url: "https://www.battlefields.org/learn/articles/battle-island-mound" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      smalls_escape: [
+        { label: "Robert Smalls (NPS)", url: "https://www.nps.gov/people/robert-smalls.htm" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      combahee_raid: [
+        { label: "Harriet Tubman (NPS)", url: "https://www.nps.gov/people/harriet-tubman.htm" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      millikens_bend: [
+        { label: "African American soldiers at Vicksburg (NPS)", url: "https://www.nps.gov/vick/learn/historyculture/african-american-soldiers.htm" },
+        { label: "NARA — USCT service records", url: "https://www.archives.gov/education/lessons/blacks-civil-war/compiled-service-records.html" }
+      ],
+      grimballs_landing: [
+        { label: "54th Massachusetts Volunteer Infantry (NPS)", url: "https://www.nps.gov/articles/the-54th-massachusetts-volunteer-infantry-regiment.htm" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      honey_springs: [
+        { label: "Honey Springs (Oklahoma Historical Society)", url: "https://www.okhistory.org/publications/enc/entry?entry=HO013" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      olustee: [
+        { label: "Olustee Battlefield (NPS)", url: "https://www.nps.gov/olsp/learn/historyculture/olustee.htm" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      saltville: [
+        { label: "Battle of Saltville (American Battlefield Trust)", url: "https://www.battlefields.org/learn/civil-war/battles/saltville" },
+        { label: "NARA — USCT service records", url: "https://www.archives.gov/education/lessons/blacks-civil-war/compiled-service-records.html" }
+      ],
+      honey_hill: [
+        { label: "United States Colored Troops (American Battlefield Trust)", url: "https://www.battlefields.org/learn/articles/united-states-colored-troops" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      richmond_occupation: [
+        { label: "Black Soldiers in the Civil War (NPS)", url: "https://www.nps.gov/articles/black-soldiers-in-the-civil-war.htm" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      lucy_higgs: [
+        { label: "Lucy Higgs Nichols (Indiana Historical Bureau)", url: "https://www.in.gov/history/about-us/lucy-higgs-nichols/" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      george_scott: [
+        { label: "African American Heritage (NARA)", url: "https://www.archives.gov/research/african-americans" },
+        { label: "NARA — Black Soldiers in the Civil War", url: "https://www.archives.gov/education/lessons/blacks-civil-war" }
+      ],
+      ann_stokes: [
+        { label: "USS Red Rover hospital ship (NHHC)", url: "https://www.history.navy.mil/browse-by-topic/diversity/african-american-naval-pioneers/ann-stokes.html" },
+        { label: "NARA — USCT service records", url: "https://www.archives.gov/education/lessons/blacks-civil-war/compiled-service-records.html" }
+      ]
+    };
+
+    events.forEach(event => {
+      event.sources = EVENT_SOURCES[event.id] || [];
+    });
+
+    const quotes = [
+      {
+        text: "I gave my service willingly for four years and three months without receiving a single dollar.",
+        author: "Susie King Taylor, Reminiscences of My Life in Camp (1902)"
+      },
+      {
+        text: "The First Kansas (Colored) particularly distinguished itself. They fought like veterans, and preserved their line unbroken throughout the engagement.",
+        author: "Maj. Gen. James G. Blunt, Official Report — Battle of Honey Springs (1863)"
+      },
+      {
+        text: "Their heroic conduct surprised the enemy, and completely demoralized him, giving us a glorious victory.",
+        author: "Lt. Col. E. W. H. Trowbridge, on the 33rd US Colored Troops (1866)"
+      },
+      {
+        text: "I stand here before you, a living witness that any man who has the courage to fight for his country can do so.",
+        author: "Robert Smalls, Address to the South Carolina Constitutional Convention (1868)"
+      },
+      {
+        text: "The colored troops fought nobly, and deserve great credit for their gallantry.",
+        author: "Adm. David Dixon Porter, on Milliken's Bend (1863)"
+      }
+    ];
+
+    const CATEGORY_LABELS = {
+      battles: 'Battles',
+      intelligence: 'Black Dispatches',
+      auxiliary: 'Auxiliary'
+    };
+
+    const CATEGORY_COLORS = {
+      battles: '#3b82f6',
+      intelligence: '#a855f7',
+      auxiliary: '#10b981'
+    };
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let selectedYear = 1865;
+    let selectedEventId = null;
+    let currentPanelEvent = null;
+    let quoteIndex = 0;
+    const markers = {};
+    let currentPolyline = null;
+    let suppressMapAnimation = true;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const TRUSTED_SOURCE_PREFIXES = [
+      'https://www.archives.gov/',
+      'https://www.nps.gov/',
+      'https://www.battlefields.org/',
+      'https://www.in.gov/',
+      'https://www.okhistory.org/',
+      'https://www.history.navy.mil/'
+    ];
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function sanitizeSourceUrl(url) {
+      if (typeof url !== 'string') return null;
+      try {
+        const parsed = new URL(url.trim());
+        if (parsed.protocol !== 'https:') return null;
+        const href = parsed.href;
+        if (!TRUSTED_SOURCE_PREFIXES.some(prefix => href.startsWith(prefix))) return null;
+        return href;
+      } catch {
+        return null;
+      }
+    }
+
+    function buildSourceLinksHtml(sources, theme = 'dark', showLabel = true) {
+      if (!Array.isArray(sources) || sources.length === 0) return '';
+
+      const linkClass = theme === 'dark'
+        ? 'text-amber-400 hover:text-amber-300 underline underline-offset-2 break-words'
+        : 'text-blue-700 hover:text-blue-900 underline underline-offset-2 break-words';
+
+      const links = sources
+        .map(source => {
+          const href = sanitizeSourceUrl(source.url);
+          if (!href) return '';
+          return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-source-link class="${linkClass}" aria-label="${escapeHtml(source.label)} (opens in a new tab)">${escapeHtml(source.label)}</a>`;
+        })
+        .filter(Boolean);
+
+      if (links.length === 0) return '';
+
+      const linksHtml = `<div class="flex flex-col gap-1${showLabel ? '' : '.5'} text-[${showLabel ? '10' : '11'}px] font-semibold">${links.join('')}</div>`;
+
+      if (!showLabel) return linksHtml;
+
+      const wrapperClass = theme === 'dark'
+        ? 'mt-2 pt-2 border-t border-slate-800'
+        : 'mt-2 pt-1 border-t border-slate-100';
+
+      return `
+        <div class="${wrapperClass}">
+          <div class="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">Sources</div>
+          ${linksHtml}
+        </div>`;
+    }
+
+    function bindSourceLinks(container) {
+      container.querySelectorAll('[data-source-link]').forEach(link => {
+        link.addEventListener('click', event => event.stopPropagation());
+      });
+    }
+
+    function eventMatchesSearch(event, query) {
+      if (!query) return true;
+      const haystack = [event.title, event.locationName, event.notable, event.desc, event.figures.join(' ')].join(' ').toLowerCase();
+      return haystack.includes(query);
+    }
+
+    function getFilteredEvents(category = activeCategory, query = searchQuery, year = selectedYear) {
+      return events.filter(event => {
+        const matchesCategory = category === 'all' || event.category === category;
+        return matchesCategory && eventMatchesSearch(event, query) && event.year <= year;
+      });
+    }
+
+    const map = L.map('map', { zoomControl: false }).setView([37.8, -96], 4);
+    delete L.Icon.Default.prototype._getIconUrl;
+    L.Icon.Default.mergeOptions({
+      iconUrl: 'vendor/leaflet/images/marker-icon.png',
+      iconRetinaUrl: 'vendor/leaflet/images/marker-icon-2x.png',
+      shadowUrl: 'vendor/leaflet/images/marker-shadow.png'
+    });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 18
+    }).addTo(map);
+
+    function createCustomIcon(category, isActive = false) {
+      const color = CATEGORY_COLORS[category] || '#3b82f6';
+      const size = isActive ? '20px' : '12px';
+      const borderSize = isActive ? '4px' : '2px';
+      const pulseClass = isActive ? 'marker-pulse' : '';
+
+      return L.divIcon({
+        html: `<div class="${pulseClass}" style="color:${color};background-color:${color};width:${size};height:${size};border-radius:50%;border:${borderSize} solid #fff;box-shadow:0 0 ${isActive ? '14px' : '6px'} ${color};transition:all 0.3s ease;"></div>`,
+        className: 'custom-map-marker',
+        iconSize: isActive ? [20, 20] : [12, 12],
+        iconAnchor: isActive ? [10, 10] : [6, 6]
+      });
+    }
+
+    function buildPopupContent(event) {
+      return `
+        <div class="p-1 text-slate-900 max-w-xs">
+          <h3 class="text-xs font-extrabold text-slate-950">${escapeHtml(event.title)}</h3>
+          <p class="text-[10px] text-slate-500 font-bold mt-0.5">${escapeHtml(event.date)}</p>
+          <p class="text-[10px] text-amber-700 font-semibold mb-2">${escapeHtml(event.locationName)}</p>
+          <p class="text-[11px] text-slate-700 leading-relaxed">${escapeHtml(event.desc)}</p>
+          <p class="text-[10px] text-slate-600 italic mt-2 border-t border-slate-100 pt-2">${escapeHtml(event.highlights)}</p>
+          ${buildSourceLinksHtml(event.sources, 'light')}
+        </div>`;
+    }
+
+    function clearPath() {
+      if (currentPolyline) {
+        map.removeLayer(currentPolyline);
+        currentPolyline = null;
+      }
+    }
+
+    function drawPath(event) {
+      clearPath();
+      if (!event.path || event.path.length < 2) return;
+
+      currentPolyline = L.polyline(event.path, {
+        color: CATEGORY_COLORS[event.category] || '#3b82f6',
+        weight: 4,
+        opacity: 0.9,
+        className: prefersReducedMotion ? '' : 'animated-vector-path'
+      }).addTo(map);
+    }
+
+    function fitPathBounds(event) {
+      if (!event.path || event.path.length < 2) {
+        map.flyTo([event.lat, event.lng], 9, { duration: prefersReducedMotion ? 0 : 1.2, animate: !prefersReducedMotion });
+        return;
+      }
+      const bounds = L.latLngBounds(event.path).extend([event.lat, event.lng]);
+      map.fitBounds(bounds.pad(0.18), { animate: !prefersReducedMotion, duration: prefersReducedMotion ? 0 : 1.2 });
+    }
+
+    function highlightCard(id) {
+      document.querySelectorAll('.event-card').forEach(card => {
+        card.classList.remove('border-amber-500', 'bg-slate-800/80', 'ring-1', 'ring-amber-500');
+        card.classList.add('border-slate-800', 'bg-slate-950/40');
+        card.setAttribute('aria-selected', 'false');
+      });
+      const card = document.getElementById(`card-${id}`);
+      if (card) {
+        card.classList.remove('border-slate-800', 'bg-slate-950/40');
+        card.classList.add('border-amber-500', 'bg-slate-800/80', 'ring-1', 'ring-amber-500');
+        card.setAttribute('aria-selected', 'true');
+      }
+    }
+
+    function resetMarkerStyles() {
+      events.forEach(e => markers[e.id].setIcon(createCustomIcon(e.category, false)));
+    }
+
+    function selectEvent(id, flyToMap = true) {
+      const event = events.find(e => e.id === id);
+      if (!event) return;
+
+      selectedEventId = id;
+      highlightCard(id);
+      resetMarkerStyles();
+      markers[id].setIcon(createCustomIcon(event.category, true));
+
+      const card = document.getElementById(`card-${id}`);
+      if (card) {
+        card.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
+      }
+
+      drawPath(event);
+
+      if (flyToMap) {
+        if (event.path && event.path.length > 1) {
+          fitPathBounds(event);
+        } else if (prefersReducedMotion) {
+          map.setView([event.lat, event.lng], 9);
+        } else {
+          map.flyTo([event.lat, event.lng], 9, { duration: 1.2 });
+        }
+      }
+
+      markers[id].openPopup();
+      history.replaceState(null, '', `#${id}`);
+
+      if (window.innerWidth < 768) {
+        closeMobileDrawer();
+      }
+    }
+
+    function openArchivalPanel(event) {
+      currentPanelEvent = event;
+      document.getElementById('panel-title').textContent = event.title;
+      document.getElementById('panel-meta').textContent = `${event.date} · ${event.locationName}`;
+      document.getElementById('panel-desc').textContent = event.desc;
+      document.getElementById('panel-narrative').textContent = event.fullStory;
+      document.getElementById('panel-highlights').textContent = event.highlights;
+
+      const figuresContainer = document.getElementById('panel-figures');
+      figuresContainer.innerHTML = '';
+      event.figures.forEach(fig => {
+        const badge = document.createElement('span');
+        badge.className = 'text-[10px] font-semibold bg-slate-800 text-amber-400 border border-slate-700 px-2.5 py-1 rounded-lg';
+        badge.textContent = fig;
+        figuresContainer.appendChild(badge);
+      });
+
+      const sourcesContainer = document.getElementById('panel-sources');
+      sourcesContainer.innerHTML = buildSourceLinksHtml(event.sources, 'dark', false) || '<p class="text-[10px] text-slate-500">No external sources listed.</p>';
+      bindSourceLinks(sourcesContainer);
+
+      const pathBtn = document.getElementById('btn-show-path');
+      if (event.path && event.path.length > 1) {
+        pathBtn.classList.remove('hidden');
+        pathBtn.classList.add('flex');
+        pathBtn.onclick = () => {
+          selectEvent(event.id, false);
+          fitPathBounds(event);
+          closeArchivalPanel();
+        };
+      } else {
+        pathBtn.classList.add('hidden');
+        pathBtn.classList.remove('flex');
+      }
+
+      document.getElementById('archival-panel').classList.remove('translate-x-full');
+    }
+
+    function closeArchivalPanel() {
+      document.getElementById('archival-panel').classList.add('translate-x-full');
+    }
+
+    function setupMarkers() {
+      events.forEach(event => {
+        markers[event.id] = L.marker([event.lat, event.lng], { icon: createCustomIcon(event.category) })
+          .bindPopup(buildPopupContent(event))
+          .addTo(map)
+          .on('click', () => selectEvent(event.id, false));
+      });
+    }
+
+    function updateMilestoneCounter(count) {
+      document.getElementById('milestone-counter').textContent = count;
+      const mobileCounter = document.getElementById('milestone-counter-mobile');
+      if (mobileCounter) mobileCounter.textContent = count;
+    }
+
+    function updateResultsCount(filtered, total) {
+      const el = document.getElementById('results-count');
+      el.textContent = filtered === total
+        ? `Showing all ${total} milestones`
+        : `Showing ${filtered} of ${total} milestones`;
+    }
+
+    function applyFilters() {
+      const listContainer = document.getElementById('events-list');
+      listContainer.innerHTML = '';
+
+      const filtered = getFilteredEvents();
+      const total = events.length;
+      updateResultsCount(filtered.length, total);
+      updateMilestoneCounter(filtered.length);
+
+      if (selectedEventId && !filtered.some(e => e.id === selectedEventId)) {
+        selectedEventId = null;
+        clearPath();
+        resetMarkerStyles();
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+
+      const visibleMarkers = [];
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-12 text-slate-500 text-xs">
+            <p class="font-bold"><svg class="icon icon-xs text-amber-500/50 mr-1 inline" aria-hidden="true"><use href="icons.svg#compass"/></svg> No milestones found</p>
+            <p class="mt-1">Adjust search, category, or timeline slider.</p>
+          </div>`;
+      }
+
+      filtered.forEach(event => {
+        let badgeColor = 'bg-blue-900/40 text-blue-300 border-blue-800';
+        if (event.category === 'intelligence') badgeColor = 'bg-purple-900/40 text-purple-300 border-purple-800';
+        if (event.category === 'auxiliary') badgeColor = 'bg-emerald-900/40 text-emerald-300 border-emerald-800';
+
+        const card = document.createElement('div');
+        card.id = `card-${event.id}`;
+        card.className = 'event-card p-4 rounded-xl border border-slate-800 bg-slate-950/40 cursor-pointer transition hover:border-slate-600 hover:bg-slate-800/30 flex flex-col gap-1.5';
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-selected', selectedEventId === event.id ? 'true' : 'false');
+        card.addEventListener('click', () => selectEvent(event.id, true));
+        card.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectEvent(event.id, true); }
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${badgeColor}">${escapeHtml(CATEGORY_LABELS[event.category])}</span>
+            <span class="text-[10px] font-bold text-slate-400 font-mono">${escapeHtml(event.date)}</span>
+          </div>
+          <h2 class="text-sm font-extrabold text-white leading-tight mt-1">${escapeHtml(event.title)}</h2>
+          <p class="text-[11px] text-amber-500/90 font-semibold">${escapeHtml(event.locationName)}</p>
+          <p class="text-xs text-slate-300 leading-relaxed line-clamp-2 mt-1">${escapeHtml(event.desc)}</p>
+          <div class="text-[10px] text-slate-400 mt-1 font-semibold">
+            <span class="text-slate-500 font-extrabold">Notable:</span> ${escapeHtml(event.notable)}
+          </div>
+          ${buildSourceLinksHtml(event.sources, 'dark')}
+          <button type="button" data-archival-btn class="mt-2 min-h-[44px] w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center justify-center gap-2 transition">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#box-archive"/></svg> View Archival Record
+          </button>`;
+
+        bindSourceLinks(card);
+        card.querySelector('[data-archival-btn]').addEventListener('click', e => {
+          e.stopPropagation();
+          selectEvent(event.id, true);
+          openArchivalPanel(event);
+        });
+
+        listContainer.appendChild(card);
+
+        if (!map.hasLayer(markers[event.id])) markers[event.id].addTo(map);
+        visibleMarkers.push(markers[event.id]);
+      });
+
+      events.forEach(event => {
+        if (!filtered.some(f => f.id === event.id) && map.hasLayer(markers[event.id])) {
+          map.removeLayer(markers[event.id]);
+        }
+      });
+
+      if (selectedEventId && filtered.some(e => e.id === selectedEventId)) {
+        highlightCard(selectedEventId);
+        const sel = events.find(e => e.id === selectedEventId);
+        markers[selectedEventId].setIcon(createCustomIcon(sel.category, true));
+        drawPath(sel);
+      }
+
+      if (visibleMarkers.length > 0) {
+        const group = L.featureGroup(visibleMarkers);
+        const shouldAnimate = !suppressMapAnimation && !prefersReducedMotion;
+        map.fitBounds(group.getBounds().pad(0.12), { animate: shouldAnimate, duration: shouldAnimate ? 1.0 : 0 });
+        if (suppressMapAnimation) suppressMapAnimation = false;
+      }
+    }
+
+    function filterCategory(category) {
+      activeCategory = category;
+      ['all', 'battles', 'intelligence', 'auxiliary'].forEach(cat => {
+        const btn = document.getElementById(`btn-${cat}`);
+        const active = cat === category;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.className = active
+          ? 'min-h-[44px] px-3 py-2 rounded-lg bg-blue-600 text-white transition'
+          : 'min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      applyFilters();
+    }
+
+    function handleSearch(value) {
+      searchQuery = value.toLowerCase().trim();
+      applyFilters();
+    }
+
+    function handleTimelineSlider(value) {
+      selectedYear = parseInt(value, 10);
+      const label = document.getElementById('timeline-year-label');
+      label.textContent = selectedYear === 1865
+        ? 'All Years (1861–1865)'
+        : `Events through ${selectedYear}`;
+      applyFilters();
+    }
+
+    function rotateQuotes() {
+      const qText = document.getElementById('quote-text');
+      const qAuth = document.getElementById('quote-author');
+      qText.style.opacity = '0';
+      qAuth.style.opacity = '0';
+      setTimeout(() => {
+        qText.textContent = `"${quotes[quoteIndex].text}"`;
+        qAuth.textContent = `— ${quotes[quoteIndex].author}`;
+        qText.style.opacity = '1';
+        qAuth.style.opacity = '1';
+        quoteIndex = (quoteIndex + 1) % quotes.length;
+      }, 400);
+    }
+
+    function loadEventFromHash() {
+      const id = location.hash.replace('#', '');
+      if (id && events.some(e => e.id === id)) selectEvent(id, true);
+    }
+
+    let drawerOpen = false;
+    const drawer = document.getElementById('mobile-drawer');
+    const backdrop = document.getElementById('drawer-backdrop');
+
+    function openMobileDrawer() {
+      drawerOpen = true;
+      drawer.classList.add('open');
+      drawer.style.transform = 'translateY(0)';
+      backdrop.classList.add('open');
+      document.getElementById('drawer-handle').setAttribute('aria-expanded', 'true');
+      document.getElementById('drawer-handle-label').textContent = 'Close Milestone List';
+      document.getElementById('drawer-chevron').classList.add('icon-flip');
+      setTimeout(() => map.invalidateSize(), 320);
+    }
+
+    function closeMobileDrawer() {
+      drawerOpen = false;
+      drawer.classList.remove('open');
+      drawer.style.transform = '';
+      backdrop.classList.remove('open');
+      document.getElementById('drawer-handle').setAttribute('aria-expanded', 'false');
+      document.getElementById('drawer-handle-label').textContent = 'Browse Milestones';
+      document.getElementById('drawer-chevron').classList.remove('icon-flip');
+      setTimeout(() => map.invalidateSize(), 320);
+    }
+
+    function toggleMobileDrawer() {
+      if (drawerOpen) closeMobileDrawer();
+      else openMobileDrawer();
+    }
+
+    window.addEventListener('load', () => {
+      setupMarkers();
+      applyFilters();
+
+      document.querySelectorAll('.era-switcher a[href]').forEach(link => {
+        link.addEventListener('mouseenter', () => {
+          if (link.getAttribute('aria-current') === 'page') return;
+          const prefetch = document.createElement('link');
+          prefetch.rel = 'prefetch';
+          prefetch.href = link.href;
+          document.head.appendChild(prefetch);
+        }, { once: true });
+      });
+
+      map.whenReady(() => {
+        requestAnimationFrame(() => {
+          map.invalidateSize();
+          document.getElementById('map').classList.add('is-ready');
+        });
+      });
+
+      document.getElementById('search-box').addEventListener('input', e => handleSearch(e.target.value));
+      document.getElementById('timeline-slider').addEventListener('input', e => handleTimelineSlider(e.target.value));
+      document.getElementById('btn-all').addEventListener('click', () => filterCategory('all'));
+      document.getElementById('btn-battles').addEventListener('click', () => filterCategory('battles'));
+      document.getElementById('btn-intelligence').addEventListener('click', () => filterCategory('intelligence'));
+      document.getElementById('btn-auxiliary').addEventListener('click', () => filterCategory('auxiliary'));
+      document.getElementById('panel-close').addEventListener('click', closeArchivalPanel);
+      document.getElementById('panel-close-bottom').addEventListener('click', closeArchivalPanel);
+      document.getElementById('drawer-handle').addEventListener('click', toggleMobileDrawer);
+      backdrop.addEventListener('click', closeMobileDrawer);
+
+      rotateQuotes();
+      setInterval(rotateQuotes, 8000);
+
+      loadEventFromHash();
+      window.addEventListener('hashchange', loadEventFromHash);
+      window.addEventListener('resize', () => map.invalidateSize());
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Forgotten Patriots: Black Contributions to the American Revolution</title>
+  <link rel="prefetch" href="index.html">
+  <link rel="preload" href="app.css" as="style">
+  <link rel="preload" href="shared.css" as="style">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <script src="vendor/leaflet/leaflet.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans overflow-hidden">
+
+  <!-- Main Container -->
+  <div class="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
+    
+    <!-- Sidebar Panel (Left) -->
+    <div class="w-full md:w-[450px] flex flex-col h-1/2 md:h-full bg-slate-900 border-r border-slate-800 z-10 shadow-2xl relative">
+      
+      <!-- Top Title Bar -->
+      <div class="p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md">
+        <nav class="era-switcher flex rounded-lg border border-slate-700 bg-slate-950/60 p-0.5 mb-3 text-[10px] font-bold uppercase tracking-wide" aria-label="Choose historical era">
+          <a href="index.html" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#shield-halved"/></svg> Civil War
+          </a>
+          <a href="rvolutionarywar.html" aria-current="page" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md transition">
+            <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#scroll"/></svg> Revolution
+          </a>
+        </nav>
+        <div class="flex items-center justify-between">
+          <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+            <span class="text-amber-500"><svg class="icon" aria-hidden="true"><use href="icons.svg#scroll"/></svg></span> FORGOTTEN PATRIOTS
+          </h1>
+          <span class="text-[10px] font-bold bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">1770–1783</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+          Uncovering dates, names, places, and clandestine pathways of Black Patriots who fought for liberty during the American Revolution.
+        </p>
+
+        <!-- Search Bar -->
+        <div class="mt-4 relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 pointer-events-none">
+            <svg class="icon icon-xs" aria-hidden="true"><use href="icons.svg#magnifying-glass"/></svg>
+          </span>
+          <input type="text" id="search-box" oninput="handleSearch(this.value)" placeholder="Search battles, names, or locations..." class="w-full pl-9 pr-3 py-2 rounded bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition" />
+        </div>
+
+        <!-- Filter Category Tabs -->
+        <div class="flex gap-1 mt-3 text-[10px] font-semibold">
+          <button onclick="filterCategory('all')" id="btn-all" class="px-2.5 py-1.5 rounded bg-amber-600 text-white transition">All</button>
+          <button onclick="filterCategory('battles')" id="btn-battles" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Combat</button>
+          <button onclick="filterCategory('intelligence')" id="btn-intelligence" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Intelligence</button>
+          <button onclick="filterCategory('auxiliary')" id="btn-auxiliary" class="px-2.5 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Maritime / Auxiliary</button>
+        </div>
+      </div>
+
+      <!-- Primary Archival Source Quote Widget -->
+      <div id="quote-widget" class="px-5 py-3 bg-slate-950/40 border-b border-slate-800/80 text-[11px] text-slate-300 italic relative flex items-start gap-2.5">
+        <span class="text-amber-500/40 text-lg font-serif">“</span>
+        <div class="flex-1">
+          <p id="quote-text">Loading primary source testimonial...</p>
+          <p id="quote-author" class="text-[9px] text-slate-500 mt-1 font-bold not-italic uppercase tracking-wider"></p>
+        </div>
+      </div>
+      
+      <!-- Scrollable Cards Container -->
+      <div id="events-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/30">
+        <!-- Event Cards Dynamically Loaded -->
+      </div>
+
+      <!-- Left Sidebar Footer -->
+      <footer class="p-3 bg-slate-950/60 border-t border-slate-800 text-center text-[10px] text-slate-500 font-semibold tracking-wide leading-relaxed">
+        Factual data reconstructed via the
+        <a href="https://www.archives.gov/research/african-americans" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300 underline underline-offset-2">National Archives</a>.
+        Verified source links appear on each card and in the archival record.
+      </footer>
+    </div>
+    
+    <!-- Map Canvas Container (Right) -->
+    <div class="flex-1 h-1/2 md:h-full relative bg-slate-950 min-h-0 min-w-0">
+      
+      <!-- Dynamic Leaflet Map Element -->
+      <div id="map" class="w-full h-full min-h-[200px]"></div>
+
+      <!-- Overlay Floating War-Room Dashboard -->
+      <div class="absolute top-4 left-4 z-[1000] hidden md:block bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-slate-800 shadow-2xl max-w-sm">
+        <h3 class="text-xs font-extrabold text-white tracking-widest uppercase mb-3 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+          <span class="text-amber-500"><svg class="icon" aria-hidden="true"><use href="icons.svg#circle-nodes"/></svg></span> Continental War Room
+        </h3>
+        <div class="grid grid-cols-2 gap-3 mb-2">
+          <div class="bg-slate-950/60 p-2.5 rounded border border-slate-800/50">
+            <span class="text-[10px] font-bold text-slate-400 block">PATRIOTS DEPLOYED</span>
+            <span class="text-lg font-extrabold text-amber-400">~5,000+</span>
+          </div>
+          <div class="bg-slate-950/60 p-2.5 rounded border border-slate-800/50">
+            <span class="text-[10px] font-bold text-slate-400 block">KEY MILESTONES</span>
+            <span id="milestone-counter" class="text-lg font-extrabold text-white">0</span>
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-400 leading-normal">
+          Black Patriots served in integrated regiments, gathering critical intelligence and executing tactical naval maneuvers across a vast spatial continuum.
+        </p>
+      </div>
+
+      <!-- Chronological Temporal Timeline Slider -->
+      <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-[1000] w-[90%] max-w-2xl bg-slate-900/90 backdrop-blur-md p-4 rounded-xl border border-slate-800 shadow-2xl flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs font-bold text-white px-1">
+          <span class="flex items-center gap-1.5"><svg class="icon text-amber-500" aria-hidden="true"><use href="icons.svg#clock-rotate-left"/></svg> Chronological Filter</span>
+          <span id="timeline-year-label" class="text-sm font-extrabold text-amber-400">All Years (1770–1783)</span>
+        </div>
+        <input type="range" id="timeline-slider" min="1769" max="1783" value="1783" step="1" oninput="handleTimelineSlider(this.value)" class="w-full accent-amber-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer" />
+        <div class="flex justify-between text-[9px] text-slate-500 font-semibold px-1">
+          <span>1770 (Precursors)</span>
+          <span>1775 (Bunker Hill)</span>
+          <span>1778 (1st Rhode Island)</span>
+          <span>1781 (Yorktown)</span>
+          <span>1783 (Treaty of Paris)</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Deep-Dive Archival Slide-Over Panel (Right) -->
+  <div id="archival-panel" class="fixed top-0 right-0 h-full w-full sm:w-[500px] bg-slate-900/95 backdrop-blur-xl border-l border-slate-800 z-[9999] shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+    <div class="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-950/80">
+      <div>
+        <span class="text-[9px] font-extrabold tracking-widest text-amber-500 uppercase">Archival Record</span>
+        <h2 id="panel-title" class="text-lg font-black text-white">Event Detail</h2>
+      </div>
+      <button onclick="closeArchivalPanel()" class="text-slate-400 hover:text-white p-2 rounded bg-slate-800 hover:bg-slate-700 transition">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#xmark"/></svg>
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      <div>
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Historical Overview</h4>
+        <p id="panel-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="bg-slate-950/40 p-4 rounded border border-slate-800/80">
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">Key Figures</h4>
+        <div id="panel-figures" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div>
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Strategic Significance</h4>
+        <p id="panel-narrative" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="bg-slate-950/40 p-4 rounded border border-slate-800/80">
+        <h4 class="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+          <svg class="icon text-amber-500/70" aria-hidden="true"><use href="icons.svg#link"/></svg> Verified Sources
+        </h4>
+        <div id="panel-sources" class="flex flex-col gap-1.5 text-[11px] font-semibold"></div>
+      </div>
+    </div>
+    <div class="p-4 bg-slate-950 border-t border-slate-800 flex gap-2">
+      <button id="btn-show-path" class="flex-1 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded transition flex items-center justify-center gap-1.5 shadow-lg shadow-amber-900/30">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#route"/></svg> Draw Pathway
+      </button>
+      <button onclick="closeArchivalPanel()" class="flex-1 py-2 bg-slate-850 hover:bg-slate-800 text-slate-300 font-bold text-xs rounded transition border border-slate-800">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Master spatial-temporal dataset mapping
+    const events = [
+      {
+        id: "boston_massacre",
+        title: "Boston Massacre (Crispus Attucks)",
+        category: "intelligence",
+        date: "March 5, 1770",
+        year: 1770,
+        locationName: "King Street, Boston, Massachusetts",
+        lat: 42.3588,
+        lng: -71.0573,
+        notable: "Crispus Attucks (Runaway whaler and merchant seaman)",
+        desc: "An pivotal precursor to the war. Crispus Attucks led a protesting crowd of dockworkers and sailors on King Street, becoming the first martyr to fall when British infantry fired on the citizens.",
+        highlights: "Struck by two musket balls in the chest; his martyrdom galvanized anti-Crown resistance across all colonies.",
+        fullStory: "On the freezing night of March 5, 1770, long-standing geopolitical tensions between colonial Bostonians and occupying British troops boiled over on King Street outside the Custom House. Crispus Attucks, a runaway slave of African and Wampanoag descent who had escaped bondage in Framingham twenty years prior, stepped to the vanguard of a crowd of protesting sailors, dockworkers, and rope-makers. Armed with heavy cordwood clubs, they challenged British Sentry Hugh White. As Captain Thomas Preston led reinforcements to secure the sentry, the situation devolved into chaos. A soldier was knocked down, triggering a panicked, un-ordered volley of British musket fire. Attucks was the first to fall, instantly killed by two balls in the chest. His funeral procession was attended by thousands, and his death was celebrated annually as 'Massacre Day' until the Declaration of Independence, providing the emotional fuel for the rebellion.",
+        figures: ["Crispus Attucks", "Samuel Adams", "Paul Revere", "John Adams"],
+        path: []
+      },
+      {
+        id: "bunker_hill",
+        title: "Battle of Bunker Hill",
+        category: "battles",
+        date: "June 17, 1775",
+        year: 1775,
+        locationName: "Breed's Hill, Charlestown, Massachusetts",
+        lat: 42.3763,
+        lng: -71.0611,
+        notable: "Peter Salem, Salem Poor (Continental line skirmishers)",
+        desc: "Over 100 Black Patriots fought in the trenches of Breed's Hill. Peter Salem famously neutralized the charging British officer Major Pitcairn, while Salem Poor's valor earned a formal petition signed by 14 officers.",
+        highlights: "Salem Poor was commended to the General Court as having behaved 'like an experienced officer.'",
+        fullStory: "Fought primarily on Breed's Hill during the Siege of Boston, this battle shattered British strategic assumptions of easy colonial surrender. At least 100 Black soldiers stood on the front lines. Peter Salem, who was granted his freedom to enlist in the Massachusetts militia, fought in Colonel John Nixon's regiment. As British troops executed their final charge up the hill, British Major John Pitcairn scaled the parapet, shouting 'The day is ours!' Peter Salem stepped forward and shot him, stalling the assault and allowing the colonists to safely evacuate. In the same engagement, Salem Poor, who had purchased his own freedom for 27 pounds, fought with such extraordinary discipline that his commanding officers later petitioned the legislature to honor him as a brave soldier.",
+        figures: ["Peter Salem", "Salem Poor", "Colonel John Nixon", "Major John Pitcairn"],
+        path: []
+      },
+      {
+        id: "delaware_crossing",
+        title: "Washington's Delaware River Crossing",
+        category: "battles",
+        date: "December 25–26, 1776",
+        year: 1776,
+        locationName: "Trenton, New Jersey",
+        lat: 40.2989,
+        lng: -74.8711,
+        notable: "Prince Whipple, Oliver Cromwell",
+        desc: "Prince Whipple and Oliver Cromwell rowed in the vanguard of George Washington's surprise crossing of the ice-filled Delaware River on Christmas night, fighting in the victorious assault on Trenton.",
+        highlights: "Whipple rowed the lead boat; Cromwell survived to receive a pension personally signed by Washington.",
+        fullStory: "With the American Revolution on the verge of collapse, George Washington organized a surprise crossing of the Delaware River during a fierce blizzard. Prince Whipple, a slave to New Hampshire General William Whipple (who later freed him), was an expert boatman and was selected to pull the stroke oar of Washington's command boat. Oliver Cromwell, a free Black soldier of the 2nd New Jersey Regiment, fought in the vanguard infantry units. Arriving at Trenton at dawn, Cromwell's unit surprised and overran the Hessian garrison. Cromwell fought through the war, participating in battles at Princeton, Brandywine, Monmouth, and Yorktown.",
+        figures: ["Prince Whipple", "Oliver Cromwell", "General George Washington"],
+        path: [[40.2989, -74.8711], [40.2206, -74.7567]]
+      },
+      {
+        id: "red_bank",
+        title: "Battle of Red Bank",
+        category: "battles",
+        date: "October 22, 1777",
+        year: 1777,
+        locationName: "National Park, New Jersey",
+        lat: 39.8703,
+        lng: -75.1903,
+        notable: "1st Rhode Island Regiment, Col. Christopher Greene",
+        desc: "Early elements of the majority-Black 1st Rhode Island Regiment defended Fort Mercer against 2,000 highly disciplined Hessian troops, stalling British naval operations on the Delaware River.",
+        highlights: "The defenders inflicted severe casualties, forcing a hasty Hessian retreat.",
+        fullStory: "During the British campaign to capture Philadelphia, a garrison of only 400 Continental troops—including the initial integrated companies of the 1st Rhode Island Regiment under Colonel Christopher Greene—defended Fort Mercer against 2,000 Hessian soldiers. Positioned on the Delaware River, the fort was crucial for blockading British warships. The defenders held their fire until the Hessians reached the outer ditch, delivering a devastating crossfire. The battle was a resounding success, resulting in the death of the Hessian commander, Carl von Donop, and delaying the British Navy's access to the river.",
+        figures: ["Col. Christopher Greene", "Col. Carl von Donop"],
+        path: []
+      },
+      {
+        id: "rhode_island",
+        title: "Battle of Rhode Island",
+        category: "battles",
+        date: "August 29, 1778",
+        year: 1778,
+        locationName: "Portsmouth, Aquidneck Island, RI",
+        lat: 41.5960,
+        lng: -71.2630,
+        notable: "1st Rhode Island Regiment (First majority-Black US regiment)",
+        desc: "Tasked with holding the critical right flank on Lehigh Hill, the newly formed 1st Rhode Island Regiment repelled three successive charges by Hessian troops to save the retreating American army.",
+        highlights: "First majority-Black regiment in American history; recruits were purchased by the state and immediately freed.",
+        fullStory: "In early 1778, facing recruitment crises, the Rhode Island Assembly enacted a law permitting the enlistment of enslaved men, offering them immediate freedom and equal pay in exchange for service. Under Colonel Christopher Greene, the 1st Rhode Island became the war's only segregated majority-Black unit. At Portsmouth, the regiment defended the critical flank against highly trained Hessian infantry. They stood their ground under heavy bombardment, successfully repelling three successive bayonet charges and preventing the capture of General John Sullivan's retreating army.",
+        figures: ["Col. Christopher Greene", "General John Sullivan"],
+        path: []
+      },
+      {
+        id: "siege_of_savannah",
+        title: "Siege of Savannah",
+        category: "battles",
+        date: "October 9, 1779",
+        year: 1779,
+        locationName: "Franklin Square, Savannah, Georgia",
+        lat: 32.0810,
+        lng: -81.0959,
+        notable: "Les Chasseurs-Volontaires de Saint-Domingue",
+        desc: "Over 500 free Black volunteers from Haiti fought off British counterattacks to secure the allied retreat. A 12-year-old drummer, Henri Christophe, went on to lead the Haitian Revolution.",
+        highlights: "The largest Black military formation to participate in the American Revolutionary War.",
+        fullStory: "During the allied Franco-American attempt to retake Savannah, Georgia, a disastrous frontal assault on the Springhill Redoubt resulted in a bloody repulse. As the allied forces retreated in confusion, the British launched a fierce pursuit. Les Chasseurs-Volontaires de Saint-Domingue—comprising over 500 free Black soldiers recruited from the French Caribbean colony of Saint-Domingue (modern-day Haiti)—stood firm as a tactical reserve. They advanced into the line of fire, checking the British advance and saving General Benjamin Lincoln's retreating army. Among the wounded was 12-year-old drummer Henri Christophe, who would later utilize his tactical training to become the commander of the Haitian revolutionary army and King of Haiti.",
+        figures: ["Henri Christophe", "Admiral Charles Henri d'Estaing", "Gen. Benjamin Lincoln"],
+        path: [[19.1167, -72.8333], [32.0810, -81.0959]]
+      },
+      {
+        id: "kings_mountain",
+        title: "Battle of Kings Mountain",
+        category: "battles",
+        date: "October 7, 1780",
+        year: 1780,
+        locationName: "Blacksburg, South Carolina",
+        lat: 35.1408,
+        lng: -81.3835,
+        notable: "Esaias Bowman, John Broddy, Andrew Ferguson",
+        desc: "At least twelve Black backcountry patriots fought with the 'Overmountain Men,' scaling the rugged ridge to surround and defeat Major Patrick Ferguson's Loyalist army, turning the tide of the Southern campaign.",
+        highlights: "Broddy fought in Campbell's regiment and was subsequently freed for his valor.",
+        fullStory: "The Battle of Kings Mountain was a pivotal clash in the Southern backcountry. While popular accounts focus on the frontier Overmountain Men, military records reveal the presence of at least twelve Black patriots. Esaias Bowman, John Broddy (enslaved servant to Colonel William Campbell), and Andrew Ferguson fought directly in the assault lines. Scaling the steep, rocky slopes of the ridge, they helped enclose the Loyalists, resulting in the death of Patrick Ferguson and the complete surrender of his force, which crushed Cornwallis's left flank.",
+        figures: ["Esaias Bowman", "John Broddy", "Andrew Ferguson", "Col. William Campbell"],
+        path: []
+      },
+      {
+        id: "yorktown_espionage",
+        title: "James Armistead's Double-Agent Network",
+        category: "intelligence",
+        date: "Summer – Fall 1781",
+        year: 1781,
+        locationName: "Yorktown, Virginia",
+        lat: 37.2388,
+        lng: -76.5097,
+        notable: "James Armistead Lafayette (Patriot master spy)",
+        desc: "Enslaved Virginian James Armistead infiltrated British General Benedict Arnold's and Lord Cornwallis's headquarters as a double-agent, securing the critical troop maps that enabled the decisive naval blockade.",
+        highlights: "His status as a spy excluded him from the 1783 Emancipation Act; Lafayette personal testimonial secured his freedom in 1787.",
+        fullStory: "James Armistead, born into slavery in Virginia, received permission to serve the Marquis de Lafayette in 1781. Posing as a runaway slave, he infiltrated British headquarters, earning General Benedict Arnold's confidence. Staying behind as Arnold departed, he penetrated Cornwallis's command at Yorktown. Moving freely as a British courier, he gathered precise details on defensive fortifications, troop layouts, and planning, passing reports out to Lafayette while feeding Cornwallis targeted disinformation. His intelligence warning of Cornwallis's call for reinforcements allowed Washington and Lafayette to coordinate with the French Navy, enabling Admiral de Grasse to blockade the Chesapeake Bay and trap the British at Yorktown.",
+        figures: ["James Armistead Lafayette", "Marquis de Lafayette", "General George Washington"],
+        path: [[37.2388, -76.5097], [36.8375, -76.3014], [37.2388, -76.5097]]
+      },
+      {
+        id: "mark_starlin",
+        title: "Captain Mark Starlin's Naval Operations",
+        category: "auxiliary",
+        date: "1775 – 1781",
+        year: 1781,
+        locationName: "Hampton Roads, Virginia",
+        lat: 36.9500,
+        lng: -76.3500,
+        notable: "Captain Mark Starlin (Enslaved galley commander)",
+        desc: "Mark Starlin successfully commanded the cruiser 'Patriot' in the Virginia Navy, executing coastal defense operations. Tragically, he was re-enslaved by his owner at the war's end.",
+        highlights: "One of the few Black commanders of an armed state naval vessel during the war.",
+        fullStory: "Captain Mark Starlin, held in bondage in Virginia, was a skilled pilot of the Chesapeake waters. Recognizing his expertise, the Virginia Navy placed him in command of the state galley 'Patriot'. Starlin patrolled the coastal channels, intercepting British raiders, protecting shipping lanes, and performing intelligence-gathering missions. Despite his outstanding record, the state of Virginia returned him to his former master at the war's end, showing the conditional nature of Revolutionary liberty.",
+        figures: ["Captain Mark Starlin", "Thomas Jefferson (Virginia Governor)"],
+        path: []
+      },
+      {
+        id: "james_forten",
+        title: "James Forten's Maritime Privateering",
+        category: "auxiliary",
+        date: "1780 – 1781",
+        year: 1780,
+        locationName: "Philadelphia, Pennsylvania",
+        lat: 39.9736,
+        lng: -75.2095,
+        notable: "James Forten (Privateer and later abolitionist leader)",
+        desc: "At age 14, free-born James Forten joined an American privateer. Captured by the Royal Navy, he refused to betray his country on the prison ship HMS Jersey, later utilizing his sailmaking wealth to fund abolition.",
+        highlights: "Refused British offers of freedom and education in England out of loyalty to the American cause.",
+        fullStory: "James Forten, born free in Philadelphia, volunteered at age 14 to serve on an American privateer. Captured by the British Royal Navy, Forten was imprisoned aboard the notorious prison ship HMS Jersey. He refused to betray his allegiance to the United States, declining an offer of education in England in exchange for his loyalty. Following his release in a prisoner exchange, Forten returned to Philadelphia, apprenticed as a sailmaker, and eventually established a highly successful sailmaking business. He utilized his wealth to fund the Underground Railroad and support early abolitionist publications, demonstrating how Revolutionary-era military service laid the groundwork for the 19th-century civil rights struggle.",
+        figures: ["James Forten", "Richard Allen", "William Lloyd Garrison"],
+        path: [[39.9526, -75.1652], [40.7128, -74.0060]]
+      }
+    ];
+
+    const EVENT_SOURCES = {
+      boston_massacre: [
+        { label: "Crispus Attucks (Boston National Historical Park)", url: "https://www.nps.gov/bost/learn/historyculture/crispus-attucks.htm" },
+        { label: "NARA — African American Heritage", url: "https://www.archives.gov/research/african-americans" }
+      ],
+      bunker_hill: [
+        { label: "Battle of Bunker Hill (American Battlefield Trust)", url: "https://www.battlefields.org/learn/revolutionary-war/battles/bunker-hill" },
+        { label: "Bunker Hill Monument (NPS)", url: "https://www.nps.gov/bost/learn/historyculture/bunker-hill-monument.htm" }
+      ],
+      delaware_crossing: [
+        { label: "Washington Crossing Historic Park (NPS)", url: "https://www.nps.gov/wicr/index.htm" },
+        { label: "NARA — Revolutionary War records", url: "https://www.archives.gov/research/military/american-revolution" }
+      ],
+      red_bank: [
+        { label: "Red Bank Battlefield (NPS)", url: "https://www.nps.gov/redb/index.htm" },
+        { label: "NARA — African American Heritage", url: "https://www.archives.gov/research/african-americans" }
+      ],
+      rhode_island: [
+        { label: "Battle of Rhode Island (American Battlefield Trust)", url: "https://www.battlefields.org/learn/revolutionary-war/battles/rhode-island" },
+        { label: "NARA — African American Heritage", url: "https://www.archives.gov/research/african-americans" }
+      ],
+      siege_of_savannah: [
+        { label: "Siege of Savannah (American Battlefield Trust)", url: "https://www.battlefields.org/learn/revolutionary-war/battles/savannah" },
+        { label: "NARA — Revolutionary War records", url: "https://www.archives.gov/research/military/american-revolution" }
+      ],
+      kings_mountain: [
+        { label: "Kings Mountain National Military Park (NPS)", url: "https://www.nps.gov/kimo/index.htm" },
+        { label: "Battle of Kings Mountain (American Battlefield Trust)", url: "https://www.battlefields.org/learn/revolutionary-war/battles/kings-mountain" }
+      ],
+      yorktown_espionage: [
+        { label: "James Armistead Lafayette (Colonial NHP)", url: "https://www.nps.gov/colo/learn/historyculture/james-armistead-lafayette.htm" },
+        { label: "NARA — African American Heritage", url: "https://www.archives.gov/research/african-americans" }
+      ],
+      mark_starlin: [
+        { label: "Black sailors in the Revolution (NPS)", url: "https://www.nps.gov/articles/black-sailors-and-the-american-revolution.htm" },
+        { label: "NARA — African American Heritage", url: "https://www.archives.gov/research/african-americans" }
+      ],
+      james_forten: [
+        { label: "James Forten (Museum of the American Revolution)", url: "https://www.amrevmuseum.org/james-forten" },
+        { label: "NARA — African American Heritage", url: "https://www.archives.gov/research/african-americans" }
+      ]
+    };
+
+    events.forEach(event => {
+      event.sources = EVENT_SOURCES[event.id] || [];
+    });
+
+    const quotes = [
+      { text: "He behaved like an experienced officer, as well as an excellent soldier.", author: "14 Massachusetts Officers, in a petition to the General Court for Salem Poor (1775)" },
+      { text: "By his industry and fidelity... he has done essential services to me.", author: "Marquis de Lafayette, in a written testimonial for James Armistead (1784)" },
+      { text: "The First Rhode Island Regiment... was the first majority-Black regiment in the nation's history.", author: "National Archives and Records Administration" },
+      { text: "No, I am a prisoner, for my country I, James Forten, will never turn traitor!", author: "James Forten, refusing British offers while imprisoned on the HMS Jersey (1781)" }
+    ];
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let selectedYear = 1783;
+    const markers = {};
+    let currentPolyline = null;
+    let quoteIndex = 0;
+    let suppressMapAnimation = true;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const TRUSTED_SOURCE_PREFIXES = [
+      'https://www.archives.gov/',
+      'https://www.nps.gov/',
+      'https://www.battlefields.org/',
+      'https://www.amrevmuseum.org/'
+    ];
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function sanitizeSourceUrl(url) {
+      if (typeof url !== 'string') return null;
+      try {
+        const parsed = new URL(url.trim());
+        if (parsed.protocol !== 'https:') return null;
+        const href = parsed.href;
+        if (!TRUSTED_SOURCE_PREFIXES.some(prefix => href.startsWith(prefix))) return null;
+        return href;
+      } catch {
+        return null;
+      }
+    }
+
+    function buildSourceLinksHtml(sources, theme = 'dark', showLabel = true) {
+      if (!Array.isArray(sources) || sources.length === 0) return '';
+
+      const linkClass = theme === 'dark'
+        ? 'text-amber-400 hover:text-amber-300 underline underline-offset-2 break-words'
+        : 'text-blue-700 hover:text-blue-900 underline underline-offset-2 break-words';
+
+      const links = sources
+        .map(source => {
+          const href = sanitizeSourceUrl(source.url);
+          if (!href) return '';
+          return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-source-link class="${linkClass}" aria-label="${escapeHtml(source.label)} (opens in a new tab)">${escapeHtml(source.label)}</a>`;
+        })
+        .filter(Boolean);
+
+      if (links.length === 0) return '';
+
+      const linksHtml = `<div class="flex flex-col gap-1${showLabel ? '' : '.5'} text-[${showLabel ? '10' : '11'}px] font-semibold">${links.join('')}</div>`;
+
+      if (!showLabel) return linksHtml;
+
+      const wrapperClass = theme === 'dark'
+        ? 'mt-2 pt-2 border-t border-slate-800'
+        : 'mt-2 pt-1 border-t border-slate-100';
+
+      return `
+        <div class="${wrapperClass}">
+          <div class="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">Sources</div>
+          ${linksHtml}
+        </div>`;
+    }
+
+    function bindSourceLinks(container) {
+      container.querySelectorAll('[data-source-link]').forEach(link => {
+        link.addEventListener('click', event => event.stopPropagation());
+      });
+    }
+
+    function buildPopupContent(event) {
+      return `
+        <div class="p-2 text-slate-900 max-w-xs">
+          <h3 class="text-xs font-extrabold text-slate-950">${escapeHtml(event.title)}</h3>
+          <p class="text-[10px] text-slate-500 font-bold mt-0.5">${escapeHtml(event.date)}</p>
+          <p class="text-[10px] text-slate-400 font-medium mb-2">${escapeHtml(event.locationName)}</p>
+          <p class="text-[11px] text-slate-700 leading-relaxed">${escapeHtml(event.desc)}</p>
+          <div class="mt-2 pt-1 border-t border-slate-100 text-[9px] font-bold text-slate-500 uppercase tracking-wider">Key Figures:</div>
+          <p class="text-[10px] text-slate-600 italic mt-0.5">${escapeHtml(event.figures.join(', '))}</p>
+          ${buildSourceLinksHtml(event.sources, 'light')}
+        </div>`;
+    }
+
+    // Initialize Leaflet Map
+    const map = L.map('map', { zoomControl: false }).setView([38.5, -85], 5);
+    delete L.Icon.Default.prototype._getIconUrl;
+    L.Icon.Default.mergeOptions({
+      iconUrl: 'vendor/leaflet/images/marker-icon.png',
+      iconRetinaUrl: 'vendor/leaflet/images/marker-icon-2x.png',
+      shadowUrl: 'vendor/leaflet/images/marker-shadow.png'
+    });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    // Dark-themed Map Tiles via CartoDB
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 18
+    }).addTo(map);
+
+    // Custom Marker Builder
+    function createCustomIcon(category, isActive = false) {
+      let color = '#3b82f6'; // Battles (Blue)
+      if (category === 'intelligence') color = '#a855f7'; // Espionage (Purple)
+      if (category === 'auxiliary') color = '#10b981'; // Auxiliary/Maritime (Green)
+
+      const size = isActive ? '20px' : '12px';
+      const borderSize = isActive ? '4px' : '2px';
+      const pulseClass = isActive ? 'marker-pulse' : '';
+
+      return L.divIcon({
+        html: `<div class="${pulseClass}" style="color: ${color}; background-color: ${color}; width: ${size}; height: ${size}; border-radius: 50%; border: ${borderSize} solid #ffffff; transition: all 0.3s ease;"></div>`,
+        className: 'custom-map-marker',
+        iconSize: isActive ? [20, 20] : [12, 12],
+        iconAnchor: isActive ? [10, 10] : [6, 6]
+      });
+    }
+
+    // Set up and place Map Markers
+    function setupMarkers() {
+      events.forEach(event => {
+        markers[event.id] = L.marker([event.lat, event.lng], { icon: createCustomIcon(event.category) })
+          .bindPopup(buildPopupContent(event))
+          .addTo(map)
+          .on('click', () => selectEvent(event.id, false));
+      });
+      updateMilestoneCounter();
+    }
+
+    // Main Selection Controller
+    function selectEvent(id, flyToMap = true) {
+      // Toggle card styles
+      document.querySelectorAll('.event-card').forEach(card => {
+        card.classList.remove('border-amber-500', 'bg-slate-800/80', 'ring-1', 'ring-amber-500');
+        card.classList.add('border-slate-800', 'bg-slate-950/40');
+      });
+
+      // Clear all active marker styling
+      events.forEach(e => {
+        markers[e.id].setIcon(createCustomIcon(e.category, false));
+      });
+
+      // Clear paths
+      if (currentPolyline) {
+        map.removeLayer(currentPolyline);
+        currentPolyline = null;
+      }
+
+      const activeCard = document.getElementById(`card-${id}`);
+      if (activeCard) {
+        activeCard.classList.remove('border-slate-800', 'bg-slate-950/40');
+        activeCard.classList.add('border-amber-500', 'bg-slate-800/80', 'ring-1', 'ring-amber-500');
+        activeCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      const event = events.find(e => e.id === id);
+      if (event) {
+        markers[id].setIcon(createCustomIcon(event.category, true));
+        if (flyToMap) {
+          map.flyTo([event.lat, event.lng], 8, { duration: 1.2 });
+        }
+        markers[id].openPopup();
+        
+        // Render Animated Vector Path
+        if (event.path && event.path.length > 0) {
+          let pathColor = '#3b82f6';
+          if (event.category === 'intelligence') pathColor = '#a855f7';
+          if (event.category === 'auxiliary') pathColor = '#10b981';
+
+          currentPolyline = L.polyline(event.path, {
+            color: pathColor,
+            weight: 3,
+            className: 'animated-vector-path'
+          }).addTo(map);
+        }
+
+        // Open Archival Slide-Out Panel
+        openArchivalPanel(event);
+      }
+    }
+
+    // Open slide-over archival detail
+    function openArchivalPanel(event) {
+      document.getElementById('panel-title').innerText = event.title;
+      document.getElementById('panel-desc').innerText = event.desc;
+      document.getElementById('panel-narrative').innerText = event.fullStory;
+      
+      const figuresContainer = document.getElementById('panel-figures');
+      figuresContainer.innerHTML = '';
+      event.figures.forEach(fig => {
+        const badge = document.createElement('span');
+        badge.className = "text-[10px] font-semibold bg-slate-800 text-amber-400 border border-slate-700 px-2 py-1 rounded";
+        badge.innerText = fig;
+        figuresContainer.appendChild(badge);
+      });
+
+      const sourcesContainer = document.getElementById('panel-sources');
+      sourcesContainer.innerHTML = buildSourceLinksHtml(event.sources, 'dark', false) || '<p class="text-[10px] text-slate-500">No external sources listed.</p>';
+      bindSourceLinks(sourcesContainer);
+
+      const pathBtn = document.getElementById('btn-show-path');
+      if (event.path && event.path.length > 0) {
+        pathBtn.style.display = 'flex';
+        pathBtn.onclick = () => {
+          map.fitBounds(L.polyline(event.path).getBounds().pad(0.2));
+        };
+      } else {
+        pathBtn.style.display = 'none';
+      }
+
+      document.getElementById('archival-panel').classList.remove('translate-x-full');
+    }
+
+    // Close slide-over panel
+    function closeArchivalPanel() {
+      document.getElementById('archival-panel').classList.add('translate-x-full');
+      if (currentPolyline) {
+        map.removeLayer(currentPolyline);
+        currentPolyline = null;
+      }
+    }
+
+    // Search bar listener
+    function handleSearch(value) {
+      searchQuery = value.toLowerCase();
+      applyFilters();
+    }
+
+    // Chronological Slider Action
+    function handleTimelineSlider(value) {
+      selectedYear = parseInt(value);
+      const label = document.getElementById('timeline-year-label');
+      if (selectedYear === 1783) {
+        label.innerText = "All Years (1770–1783)";
+      } else {
+        label.innerText = `Up to Year ${selectedYear}`;
+      }
+      applyFilters();
+    }
+
+    // Composite Filtering Engine
+    function applyFilters() {
+      const listContainer = document.getElementById('events-list');
+      listContainer.innerHTML = '';
+
+      const visibleMarkers = [];
+
+      events.forEach(event => {
+        const matchesCategory = (activeCategory === 'all' || event.category === activeCategory);
+        const matchesSearch = event.title.toLowerCase().includes(searchQuery) ||
+                              event.locationName.toLowerCase().includes(searchQuery) ||
+                              event.notable.toLowerCase().includes(searchQuery);
+        const matchesYear = event.year <= selectedYear;
+
+        if (matchesCategory && matchesSearch && matchesYear) {
+          // Add to visible sidebar cards
+          const card = document.createElement('div');
+          card.id = `card-${event.id}`;
+          card.className = `event-card p-4 rounded-lg border border-slate-800 bg-slate-950/40 cursor-pointer transition hover:border-slate-700 hover:bg-slate-800/30 flex flex-col gap-1.5`;
+          card.onclick = () => selectEvent(event.id, true);
+
+          let badgeColor = "bg-blue-900/40 text-blue-300 border-blue-800";
+          if (event.category === 'intelligence') badgeColor = "bg-purple-900/40 text-purple-300 border-purple-800";
+          if (event.category === 'auxiliary') badgeColor = "bg-emerald-900/40 text-emerald-300 border-emerald-800";
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${badgeColor}">${event.category}</span>
+              <span class="text-[10px] font-bold text-slate-400 font-mono">${escapeHtml(event.date)}</span>
+            </div>
+            <h2 class="text-sm font-extrabold text-white leading-tight mt-1">${escapeHtml(event.title)}</h2>
+            <p class="text-[11px] text-amber-500 font-semibold">${escapeHtml(event.locationName)}</p>
+            <p class="text-xs text-slate-300 leading-relaxed line-clamp-2 mt-1">${escapeHtml(event.desc)}</p>
+            <div class="text-[10px] text-slate-400 mt-2 font-semibold flex items-center gap-1.5">
+              <span class="text-slate-500 font-extrabold">Notable:</span> ${escapeHtml(event.notable)}
+            </div>
+            ${buildSourceLinksHtml(event.sources, 'dark')}
+          `;
+          bindSourceLinks(card);
+          listContainer.appendChild(card);
+
+          // Render active markers
+          if (!map.hasLayer(markers[event.id])) {
+            markers[event.id].addTo(map);
+          }
+          visibleMarkers.push(markers[event.id]);
+        } else {
+          // Remove inactive markers
+          if (map.hasLayer(markers[event.id])) {
+            map.removeLayer(markers[event.id]);
+          }
+        }
+      });
+
+      if (visibleMarkers.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-12 text-slate-500 text-xs">
+            <p class="font-bold">No historical events found</p>
+            <p class="mt-1">Try refining search parameters or dragging the timeline slider.</p>
+          </div>
+        `;
+      }
+
+      // Fit map viewport boundaries to dynamic dataset bounds
+      if (visibleMarkers.length > 0) {
+        const featureGroup = L.featureGroup(visibleMarkers);
+        const shouldAnimate = !suppressMapAnimation && !prefersReducedMotion;
+        map.fitBounds(featureGroup.getBounds().pad(0.15), { animate: shouldAnimate, duration: shouldAnimate ? 1.2 : 0 });
+        if (suppressMapAnimation) suppressMapAnimation = false;
+      }
+
+      updateMilestoneCounter(visibleMarkers.length);
+    }
+
+    // Category button toggler
+    function filterCategory(category) {
+      activeCategory = category;
+      ['all', 'battles', 'intelligence', 'auxiliary'].forEach(cat => {
+        const btn = document.getElementById(`btn-${cat}`);
+        if (cat === category) {
+          btn.className = "px-2.5 py-1.5 rounded bg-amber-600 text-white transition";
+        } else {
+          btn.className = "px-2.5 py-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        }
+      });
+      applyFilters();
+    }
+
+    // Readout Counter Update
+    function updateMilestoneCounter(count = events.length) {
+      document.getElementById('milestone-counter').innerText = count;
+    }
+
+    // Rotator for Primary Archival Quotes
+    function rotateQuotes() {
+      const qText = document.getElementById('quote-text');
+      const qAuth = document.getElementById('quote-author');
+      
+      qText.style.opacity = 0;
+      qAuth.style.opacity = 0;
+      
+      setTimeout(() => {
+        qText.innerText = quotes[quoteIndex].text;
+        qAuth.innerText = `— ${quotes[quoteIndex].author}`;
+        qText.style.opacity = 1;
+        qAuth.style.opacity = 1;
+        quoteIndex = (quoteIndex + 1) % quotes.length;
+      }, 300);
+    }
+
+    // System Startup
+    window.onload = () => {
+      setupMarkers();
+      applyFilters();
+
+      document.querySelectorAll('.era-switcher a[href]').forEach(link => {
+        link.addEventListener('mouseenter', () => {
+          if (link.getAttribute('aria-current') === 'page') return;
+          const prefetch = document.createElement('link');
+          prefetch.rel = 'prefetch';
+          prefetch.href = link.href;
+          document.head.appendChild(prefetch);
+        }, { once: true });
+      });
+
+      map.whenReady(() => {
+        requestAnimationFrame(() => {
+          map.invalidateSize();
+          document.getElementById('map').classList.add('is-ready');
+        });
+      });
+      
+      // Initialize Quote Widget Transitions
+      document.getElementById('quote-text').style.transition = "opacity 0.3s ease";
+      document.getElementById('quote-author').style.transition = "opacity 0.3s ease";
+      rotateQuotes();
+      setInterval(rotateQuotes, 7000);
+      
+      window.addEventListener('resize', () => map.invalidateSize());
+    };
+  </script>
+</body>
+</html>
