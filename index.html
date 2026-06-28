@@ -19,16 +19,16 @@
   <div class="flex h-[100dvh] w-screen overflow-hidden flex-col md:flex-row relative">
 
     <!-- Sidebar / Mobile Bottom Drawer -->
-    <aside id="mobile-drawer" class="fixed bottom-0 left-0 right-0 z-[1002] h-[58vh] max-h-[520px] flex flex-col bg-slate-900 border-t border-slate-700 shadow-2xl transform translate-y-[calc(100%-3.25rem)] transition-transform duration-300 ease-out md:translate-y-0 md:relative md:h-full md:max-h-none md:w-[450px] md:border-t-0 md:border-r md:border-slate-800 md:shadow-2xl md:z-10">
+    <aside id="mobile-drawer" class="fixed bottom-0 left-0 right-0 z-[1002] h-[58vh] max-h-[520px] flex flex-col overflow-hidden bg-slate-900 border-t border-slate-700 shadow-2xl transform translate-y-[calc(100%-3.25rem)] transition-transform duration-300 ease-out md:translate-y-0 md:relative md:h-full md:max-h-none md:w-[450px] md:border-t-0 md:border-r md:border-slate-800 md:shadow-2xl md:z-10">
 
       <!-- Mobile drawer handle -->
-      <button type="button" id="drawer-handle" class="md:hidden flex items-center justify-center gap-2 w-full min-h-[52px] px-4 bg-slate-950/90 border-b border-slate-800 text-xs font-bold text-amber-400 uppercase tracking-wider" aria-expanded="false" aria-controls="mobile-drawer">
+      <button type="button" id="drawer-handle" class="md:hidden shrink-0 flex items-center justify-center gap-2 w-full min-h-[52px] px-4 bg-slate-950/90 border-b border-slate-800 text-xs font-bold text-amber-400 uppercase tracking-wider" aria-expanded="false" aria-controls="mobile-drawer">
         <svg class="icon" aria-hidden="true"><use href="icons.svg#grip-lines"/></svg>
         <span id="drawer-handle-label">Browse Milestones</span>
         <svg class="icon icon-10 ml-auto transition-transform" id="drawer-chevron" aria-hidden="true"><use href="icons.svg#chevron-up"/></svg>
       </button>
 
-      <header class="p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md shrink-0">
+      <header class="p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md shrink-0 max-md:py-3 max-md:px-4">
         <nav class="era-switcher flex rounded-lg border border-slate-700 bg-slate-950/60 p-0.5 mb-3 text-[10px] font-bold uppercase tracking-wide" aria-label="Choose historical era">
           <a href="index.html" aria-current="page" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md transition">
             <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#shield-halved"/></svg> Civil War
@@ -67,7 +67,7 @@
       </header>
 
       <!-- Rotating Primary Source Quotes -->
-      <div id="quote-widget" class="px-5 py-3 bg-slate-950/50 border-b border-slate-800/80 shrink-0">
+      <div id="quote-widget" class="px-5 py-3 bg-slate-950/50 border-b border-slate-800/80 shrink-0 max-md:hidden">
         <div class="flex items-start gap-2.5">
           <span class="text-amber-500/50 text-lg font-serif leading-none mt-0.5">“</span>
           <div class="flex-1 min-w-0">
@@ -920,14 +920,24 @@
     const drawer = document.getElementById('mobile-drawer');
     const backdrop = document.getElementById('drawer-backdrop');
 
+    function setMobileMapInteraction(enabled) {
+      if (window.matchMedia('(min-width: 768px)').matches) return;
+      const toggle = enabled ? 'enable' : 'disable';
+      map.dragging[toggle]();
+      map.touchZoom[toggle]();
+      map.doubleClickZoom[toggle]();
+    }
+
     function openMobileDrawer() {
       drawerOpen = true;
       drawer.classList.add('open');
       drawer.style.transform = 'translateY(0)';
       backdrop.classList.add('open');
+      document.body.classList.add('drawer-open');
       document.getElementById('drawer-handle').setAttribute('aria-expanded', 'true');
       document.getElementById('drawer-handle-label').textContent = 'Close Milestone List';
       document.getElementById('drawer-chevron').classList.add('icon-flip');
+      setMobileMapInteraction(false);
       setTimeout(() => map.invalidateSize(), 320);
     }
 
@@ -936,9 +946,11 @@
       drawer.classList.remove('open');
       drawer.style.transform = '';
       backdrop.classList.remove('open');
+      document.body.classList.remove('drawer-open');
       document.getElementById('drawer-handle').setAttribute('aria-expanded', 'false');
       document.getElementById('drawer-handle-label').textContent = 'Browse Milestones';
       document.getElementById('drawer-chevron').classList.remove('icon-flip');
+      setMobileMapInteraction(true);
       setTimeout(() => map.invalidateSize(), 320);
     }
 

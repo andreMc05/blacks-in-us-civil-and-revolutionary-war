@@ -60,6 +60,27 @@ body { background: #020617; color: #f1f5f9; }
 #mobile-drawer.open { transform: translateY(0); }
 #drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
+@media (max-width: 767px) {
+  #mobile-drawer.open {
+    height: 88dvh;
+    max-height: none;
+  }
+  body.drawer-open {
+    overflow: hidden;
+    touch-action: none;
+  }
+  body.drawer-open #events-list {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}
+
+#events-list {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marker-pulse::after,
   .animated-vector-path,
