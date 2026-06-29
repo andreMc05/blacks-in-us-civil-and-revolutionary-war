@@ -28,7 +28,8 @@
         <svg class="icon icon-10 ml-auto transition-transform" id="drawer-chevron" aria-hidden="true"><use href="icons.svg#chevron-up"/></svg>
       </button>
 
-      <header class="p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md shrink-0 max-md:py-3 max-md:px-4">
+      <div id="drawer-body" class="drawer-body flex flex-col flex-1 min-h-0 overflow-hidden">
+      <header class="sidebar-header p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md shrink-0 max-md:py-3 max-md:px-4">
         <nav class="era-switcher flex rounded-lg border border-slate-700 bg-slate-950/60 p-0.5 mb-3 text-[10px] font-bold uppercase tracking-wide" aria-label="Choose historical era">
           <a href="index.html" aria-current="page" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md transition">
             <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#shield-halved"/></svg> Civil War
@@ -44,7 +45,7 @@
           </h1>
           <span class="text-[10px] font-bold bg-amber-500/10 text-amber-400 px-2 py-1 rounded border border-amber-500/25 whitespace-nowrap">1861–1865</span>
         </div>
-        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+        <p class="text-xs text-slate-400 mt-2 leading-relaxed max-md:hidden">
           Soldiers, spies, sailors, and nurses — explore dates, places, campaign routes, and archival narratives across the war.
         </p>
 
@@ -58,11 +59,11 @@
           <p id="results-count" class="mt-2 text-[10px] text-slate-500 font-medium" aria-live="polite"></p>
         </div>
 
-        <div class="flex flex-wrap gap-1.5 mt-3 text-[11px] font-semibold" role="group" aria-label="Filter by category">
-          <button type="button" id="btn-all" aria-pressed="true" class="min-h-[44px] px-3 py-2 rounded-lg bg-blue-600 text-white transition">All</button>
-          <button type="button" id="btn-battles" aria-pressed="false" class="min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Battles</button>
-          <button type="button" id="btn-intelligence" aria-pressed="false" class="min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Black Dispatches</button>
-          <button type="button" id="btn-auxiliary" aria-pressed="false" class="min-h-[44px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Auxiliary</button>
+        <div class="flex flex-wrap gap-1.5 mt-3 text-[11px] font-semibold max-md:gap-1 max-md:mt-2" role="group" aria-label="Filter by category">
+          <button type="button" id="btn-all" aria-pressed="true" class="min-h-[44px] max-md:min-h-[36px] max-md:px-2.5 max-md:py-1.5 max-md:text-[10px] px-3 py-2 rounded-lg bg-blue-600 text-white transition">All</button>
+          <button type="button" id="btn-battles" aria-pressed="false" class="min-h-[44px] max-md:min-h-[36px] max-md:px-2.5 max-md:py-1.5 max-md:text-[10px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Battles</button>
+          <button type="button" id="btn-intelligence" aria-pressed="false" class="min-h-[44px] max-md:min-h-[36px] max-md:px-2.5 max-md:py-1.5 max-md:text-[10px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Black Dispatches</button>
+          <button type="button" id="btn-auxiliary" aria-pressed="false" class="min-h-[44px] max-md:min-h-[36px] max-md:px-2.5 max-md:py-1.5 max-md:text-[10px] px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Auxiliary</button>
         </div>
       </header>
 
@@ -77,13 +78,14 @@
         </div>
       </div>
 
-      <div id="events-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/30 min-h-0"></div>
+      <div id="events-list" class="events-scroll flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-slate-900/30 pb-6"></div>
 
-      <footer class="p-3 bg-slate-950/60 border-t border-slate-800 text-center text-[10px] text-slate-500 font-medium leading-relaxed shrink-0">
+      <footer class="sidebar-footer p-3 bg-slate-950/60 border-t border-slate-800 text-center text-[10px] text-slate-500 font-medium leading-relaxed shrink-0 max-md:hidden">
         Data reconstructed via the
         <a href="https://www.archives.gov/education/lessons/blacks-civil-war" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300 underline underline-offset-2">National Archives</a>.
         Verified source links appear on each milestone card and in the archival record.
       </footer>
+      </div>
     </aside>
 
     <!-- Drawer backdrop (mobile) -->
@@ -708,10 +710,6 @@
 
       markers[id].openPopup();
       history.replaceState(null, '', `#${id}`);
-
-      if (window.innerWidth < 768) {
-        closeMobileDrawer();
-      }
     }
 
     function openArchivalPanel(event) {
@@ -938,6 +936,13 @@
       document.getElementById('drawer-handle-label').textContent = 'Close Milestone List';
       document.getElementById('drawer-chevron').classList.add('icon-flip');
       setMobileMapInteraction(false);
+      requestAnimationFrame(() => {
+        const body = document.getElementById('drawer-body');
+        const list = document.getElementById('events-list');
+        if (body && list) {
+          body.scrollTop = Math.max(0, list.offsetTop - body.offsetTop - 4);
+        }
+      });
       setTimeout(() => map.invalidateSize(), 320);
     }
 

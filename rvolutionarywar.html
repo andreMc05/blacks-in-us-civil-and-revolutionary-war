@@ -19,10 +19,11 @@
   <div class="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
     
     <!-- Sidebar Panel (Left) -->
-    <div class="w-full md:w-[450px] flex flex-col h-1/2 md:h-full min-h-0 overflow-hidden bg-slate-900 border-r border-slate-800 z-10 shadow-2xl relative">
+    <div id="rev-sidebar" class="w-full md:w-[450px] flex flex-col h-[62dvh] md:h-full min-h-0 overflow-hidden bg-slate-900 border-r border-slate-800 z-10 shadow-2xl relative">
       
+      <div class="sidebar-body flex flex-col flex-1 min-h-0 overflow-hidden">
       <!-- Top Title Bar -->
-      <div class="p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md">
+      <div class="sidebar-header p-5 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md shrink-0 max-md:py-3 max-md:px-4">
         <nav class="era-switcher flex rounded-lg border border-slate-700 bg-slate-950/60 p-0.5 mb-3 text-[10px] font-bold uppercase tracking-wide" aria-label="Choose historical era">
           <a href="index.html" class="flex-1 min-h-[40px] flex items-center justify-center gap-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition">
             <svg class="icon icon-9" aria-hidden="true"><use href="icons.svg#shield-halved"/></svg> Civil War
@@ -37,7 +38,7 @@
           </h1>
           <span class="text-[10px] font-bold bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">1770–1783</span>
         </div>
-        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+        <p class="text-xs text-slate-400 mt-2 leading-relaxed max-md:hidden">
           Uncovering dates, names, places, and clandestine pathways of Black Patriots who fought for liberty during the American Revolution.
         </p>
 
@@ -59,7 +60,7 @@
       </div>
 
       <!-- Primary Archival Source Quote Widget -->
-      <div id="quote-widget" class="px-5 py-3 bg-slate-950/40 border-b border-slate-800/80 text-[11px] text-slate-300 italic relative flex items-start gap-2.5">
+      <div id="quote-widget" class="px-5 py-3 bg-slate-950/40 border-b border-slate-800/80 text-[11px] text-slate-300 italic relative flex items-start gap-2.5 shrink-0 max-md:hidden">
         <span class="text-amber-500/40 text-lg font-serif">“</span>
         <div class="flex-1">
           <p id="quote-text">Loading primary source testimonial...</p>
@@ -68,20 +69,21 @@
       </div>
       
       <!-- Scrollable Cards Container -->
-      <div id="events-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-900/30 min-h-0">
+      <div id="events-list" class="events-scroll flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-slate-900/30 pb-6">
         <!-- Event Cards Dynamically Loaded -->
       </div>
 
       <!-- Left Sidebar Footer -->
-      <footer class="p-3 bg-slate-950/60 border-t border-slate-800 text-center text-[10px] text-slate-500 font-semibold tracking-wide leading-relaxed">
+      <footer class="sidebar-footer p-3 bg-slate-950/60 border-t border-slate-800 text-center text-[10px] text-slate-500 font-semibold tracking-wide leading-relaxed shrink-0 max-md:hidden">
         Factual data reconstructed via the
         <a href="https://www.archives.gov/research/african-americans" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300 underline underline-offset-2">National Archives</a>.
         Verified source links appear on each card and in the archival record.
       </footer>
+      </div>
     </div>
     
     <!-- Map Canvas Container (Right) -->
-    <div class="flex-1 h-1/2 md:h-full relative bg-slate-950 min-h-0 min-w-0">
+    <div id="rev-map-panel" class="flex-1 min-h-[38dvh] md:min-h-0 md:h-full relative bg-slate-950 min-w-0">
       
       <!-- Dynamic Leaflet Map Element -->
       <div id="map" class="w-full h-full min-h-[200px]"></div>

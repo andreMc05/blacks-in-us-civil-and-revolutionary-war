@@ -60,24 +60,99 @@ body { background: #020617; color: #f1f5f9; }
 #mobile-drawer.open { transform: translateY(0); }
 #drawer-backdrop.open { opacity: 1; pointer-events: auto; }
 
+/* Mobile: one scroll region for header + events (fixes iOS nested-scroll bugs) */
 @media (max-width: 767px) {
   #mobile-drawer.open {
-    height: 88dvh;
+    height: 92dvh;
     max-height: none;
+    padding-bottom: env(safe-area-inset-bottom, 0);
   }
+
+  #rev-sidebar {
+    height: 62dvh;
+  }
+
+  #rev-map-panel {
+    min-height: 38dvh;
+  }
+
+  #mobile-drawer .sidebar-header > p,
+  #rev-sidebar .sidebar-header > p,
+  #mobile-drawer #quote-widget,
+  #rev-sidebar #quote-widget,
+  #mobile-drawer .sidebar-footer,
+  #rev-sidebar .sidebar-footer {
+    display: none;
+  }
+
+  #mobile-drawer .sidebar-header,
+  #rev-sidebar .sidebar-header {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  #mobile-drawer .sidebar-header [role="group"] button {
+    min-height: 36px;
+    padding: 0.375rem 0.625rem;
+    font-size: 10px;
+  }
+
   body.drawer-open {
     overflow: hidden;
-    touch-action: none;
   }
-  body.drawer-open #events-list {
-    touch-action: pan-y;
+
+  #mobile-drawer .drawer-body,
+  #rev-sidebar .sidebar-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  #mobile-drawer #events-list,
+  #rev-sidebar #events-list {
+    flex: none;
+    overflow: visible;
+    min-height: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  #mobile-drawer .drawer-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #mobile-drawer #events-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #rev-sidebar .sidebar-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #rev-sidebar #events-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
 #events-list {
-  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
 
